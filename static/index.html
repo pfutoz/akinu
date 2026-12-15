@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKINU整体院 カルテ＆AIアドバイス</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左サイドバー（印刷時は非表示） -->
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <div class="brand-icon">🌿</div>
+        <div>
+          <div id="sidebar-clinic-name" class="brand-title">AKINU整体院</div>
+          <div class="brand-sub">AIカルテ＆アドバイス</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-nav="patients" id="nav-patients">
+          <span>👥</span> 患者一覧・検索
+        </button>
+        <button class="nav-item" data-nav="settings" id="nav-settings">
+          <span>⚙️</span> 設定・バックアップ
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="ai-status-box" id="sidebar-ai-status">
+          <div class="ai-status-label">AI 接続状態</div>
+          <div class="ai-status-value" id="ai-status-text">確認中...</div>
+        </div>
+        <p class="privacy-note">
+          🔒 患者の氏名・電話番号はAIへ送信しません
+        </p>
+      </div>
+    </aside>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+      <!-- トースト通知 -->
+      <div id="toast" class="toast hidden no-print"></div>
+
+      <!-- ==============================
+           1. 患者一覧・検索画面
+           ============================== -->
+      <section id="view-patients" class="view active">
+        <header class="page-header no-print">
+          <div>
+            <h1>患者一覧</h1>
+            <p class="subtitle">患者番号・氏名・フリガナ・主訴からすぐに検索できます</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-seed-sample">サンプル患者を追加</button>
+            <button class="btn btn-primary" id="btn-open-new-patient">＋ 新規患者登録</button>
+          </div>
+        </header>
+
+        <div class="search-bar-wrap no-print">
+          <input
+            type="search"
+            id="patient-search-input"
+            class="search-input"
+            placeholder="🔍 患者番号・氏名・フリガナ・主訴で検索..."
+          />
+        </div>
+
+        <div id="patients-list" class="patients-grid"></div>
+      </section>
+
+      <!-- ==============================
+           2. 患者カルテ・施術履歴画面
+           ============================== -->
+      <section id="view-patient-detail" class="view hidden">
+        <div class="breadcrumb no-print">
+          <button class="btn-link" id="btn-back-to-patients">← 患者一覧に戻る</button>
+        </div>
+
+        <div class="card patient-profile-card no-print">
+          <div class="profile-top">
+            <div>
+              <span class="badge badge-code" id="detail-patient-code">P-0001</span>
+              <h1 id="detail-patient-name" class="profile-name">患者名</h1>
+              <div class="profile-meta" id="detail-patient-meta"></div>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" id="btn-edit-patient">基本情報を編集</button>
+              <button class="btn btn-danger-outline" id="btn-delete-patient">削除</button>
+            </div>
+          </div>
+
+          <div class="profile-details-grid">
+            <div class="info-block">
+              <div class="info-label">主訴</div>
+              <div class="info-text" id="detail-chief-complaint">-</div>
+            </div>
+            <div class="info-block">
+              <div class="info-label">既往歴</div>
+              <div class="info-text" id="detail-medical-history">-</div>
+            </div>
+            <div class="info-block info-warn">
+              <div class="info-label">⚠️ 注意事項</div>
+              <div class="info-text" id="detail-precautions">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header-row no-print">
+          <h2>施術履歴（新しい順）</h2>
+          <button class="btn btn-primary btn-lg" id="btn-new-visit">
+            🎙️ ＋ 新しい施術を記録する（音声・写真・AI）
+          </button>
+        </div>
+
+        <div id="visits-timeline" class="visits-timeline"></div>
+      </section>
+
+      <!-- ==============================
+           3. 施術記録＆AIアドバイス作成画面
+           ============================== -->
+      <section id="view-visit-editor" class="view hidden">
+        <div class="breadcrumb no-print">
+          <button class="btn-link" id="btn-back-to-patient">← 患者カルテに戻る</button>
+          <div class="visit-top-meta">
+            <span id="editor-patient-label" class="editor-patient-label"></span>
+            <label class="inline-date-label">
+              施術日:
+              <input type="date" id="visit-date-input" class="input-sm" />
+            </label>
+            <button class="btn btn-danger-outline btn-sm" id="btn-delete-visit">この記録を削除</button>
+          </div>
+        </div>
+
+        <!-- 3ステップ進捗バー -->
+        <div class="stepper no-print">
+          <button class="step-pill active" data-step="1" id="step-pill-1">
+            <span class="step-num">1</span>
+            <span>音声・写真の取り込み</span>
+          </button>
+          <div class="step-arrow">→</div>
+          <button class="step-pill" data-step="2" id="step-pill-2">
+            <span class="step-num">2</span>
+            <span>AI整理結果の確認・手直し</span>
+          </button>
+          <div class="step-arrow">→</div>
+          <button class="step-pill" data-step="3" id="step-pill-3">
+            <span class="step-num">3</span>
+            <span>最終アドバイス表の出力</span>
+          </button>
+        </div>
+
+        <!-- Step 1: 音声＋写真＋メモ入力 -->
+        <div id="step-panel-1" class="step-panel card no-print">
+          <h2>Step 1. 音声と写真から患者さんの現状を取り込む</h2>
+          <p class="panel-desc">
+            問診や施術後の所見をマイクで録音（または音声ファイル選択）し、姿勢や患部の写真を登録してください。登録後、AIが自動で文字化・現状整理を行います。
+          </p>
+
+          <div class="media-two-col">
+            <!-- 音声ブロック -->
+            <div class="media-box">
+              <h3>🎙️ 音声記録</h3>
+              <div class="recorder-controls">
+                <button class="btn btn-record" id="btn-record-toggle">● マイク録音を開始</button>
+                <span id="record-timer" class="record-timer hidden">00:00</span>
+                <label class="btn btn-secondary file-btn">
+                  📁 音声ファイルを選択
+                  <input type="file" id="audio-file-input" accept="audio/*" multiple hidden />
+                </label>
+              </div>
+              <p class="hint-text">Chrome / Edge / Mac Safari のマイク録音およびスマホのボイスメモ（m4a / mp3 / wav）に対応</p>
+              <div id="audio-list" class="media-list"></div>
+            </div>
+
+            <!-- 写真ブロック -->
+            <div class="media-box">
+              <h3>📷 写真（姿勢・患部・施術前後）</h3>
+              <div class="photo-controls">
+                <select id="photo-tag-select" class="select-sm">
+                  <option value="posture_front">姿勢（正面）</option>
+                  <option value="posture_side">姿勢（側面）</option>
+                  <option value="posture_back">姿勢（背面）</option>
+                  <option value="before">施術前</option>
+                  <option value="after">施術後</option>
+                  <option value="other">その他</option>
+                </select>
+                <label class="btn btn-secondary file-btn">
+                  🖼️ 写真を選択
+                  <input type="file" id="photo-file-input" accept="image/*" multiple hidden />
+                </label>
+                <button class="btn btn-secondary" id="btn-open-camera">📸 カメラ撮影</button>
+              </div>
+              <div id="photo-dropzone" class="dropzone">
+                ここに写真ファイルをドラッグ＆ドロップしても追加できます
+              </div>
+              <div id="photo-gallery" class="photo-gallery"></div>
+            </div>
+          </div>
+
+          <div class="form-group mt-16">
+            <label for="visit-raw-memo">補足メモ（任意・手入力）</label>
+            <textarea
+              id="visit-raw-memo"
+              rows="3"
+              placeholder="例：右肩の挙上時に痛みあり。デスクワークで巻き肩が強い。次回は1週間後を推奨。"
+            ></textarea>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-secondary" id="btn-save-step1">メモのみ一時保存</button>
+            <button class="btn btn-primary btn-lg" id="btn-run-ai-analyze">
+              ✨ AIに現状を整理してもらう（文字化・画面出力）
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: AI整理結果の確認＆整体師による手直し -->
+        <div id="step-panel-2" class="step-panel card hidden no-print">
+          <div class="panel-header-flex">
+            <div>
+              <h2>Step 2. AI整理結果の確認・手直し</h2>
+              <p class="panel-desc">
+                AIが文字化・整理した内容を確認し、整体師の目で自由に手直ししてください。この確定内容をもとに次のステップで「アドバイス表」を作成します。
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-goto-step1">← Step 1（音声・写真）へ戻る</button>
+          </div>
+
+          <div id="ai-analyze-banner" class="info-banner hidden"></div>
+
+          <div class="form-group">
+            <label for="edit-transcript">🎙️ 音声の文字起こし結果（編集可）</label>
+            <textarea id="edit-transcript" rows="3" placeholder="音声の文字起こしがここに表示されます"></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="edit-symptoms">今回の症状・主訴</label>
+              <textarea id="edit-symptoms" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="edit-posture">写真・姿勢の所見</label>
+              <textarea id="edit-posture" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="edit-before">施術前の状態</label>
+              <textarea id="edit-before" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="edit-treatment">施術内容</label>
+              <textarea id="edit-treatment" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="edit-after">施術後の状態・変化</label>
+              <textarea id="edit-after" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="edit-notes">整体師の補足・次回方針</label>
+              <textarea id="edit-notes" rows="3"></textarea>
+            </div>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-secondary" id="btn-save-step2">手直し内容をカルテ保存</button>
+            <button class="btn btn-accent btn-lg" id="btn-run-ai-advice">
+              📄 手直しした内容で「最終アドバイス表」をAI作成 →
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3: 最終アドバイス表の確認・微調整・印刷 -->
+        <div id="step-panel-3" class="step-panel hidden">
+          <div class="advice-toolbar card no-print">
+            <div>
+              <h2>Step 3. 最終アドバイス表（患者さんお渡し用）</h2>
+              <p class="panel-desc">文章はシート上で直接クリックして微調整できます。完了したら印刷・PDF保存またはテキストコピーしてください。</p>
+            </div>
+            <div class="toolbar-buttons">
+              <label class="checkbox-label">
+                <input type="checkbox" id="toggle-print-photos" checked />
+                写真もアドバイス表に載せる
+              </label>
+              <button class="btn btn-secondary" id="btn-goto-step2">← 手直しに戻る</button>
+              <button class="btn btn-secondary" id="btn-save-advice-edits">微調整を保存</button>
+              <button class="btn btn-secondary" id="btn-copy-advice">📋 LINE・メール用にコピー</button>
+              <button class="btn btn-primary btn-lg" id="btn-print-advice">🖨️ A4印刷 / PDF保存</button>
+            </div>
+          </div>
+
+          <div id="ai-advice-banner" class="info-banner hidden no-print"></div>
+
+          <!-- A4印刷対象のアドバイスシート -->
+          <article id="advice-sheet" class="advice-sheet">
+            <header class="sheet-header">
+              <div>
+                <div class="sheet-clinic" id="sheet-clinic-name">AKINU整体院</div>
+                <h1 class="sheet-title" id="sheet-title" contenteditable="true">本日のお身体チェック＆セルフケアアドバイス</h1>
+              </div>
+              <div class="sheet-meta">
+                <div><strong id="sheet-patient-name">〇〇 〇〇</strong> 様</div>
+                <div id="sheet-visit-date">2026-12-15</div>
+              </div>
+            </header>
+
+            <section class="sheet-section">
+              <h3>1. 本日のお身体の状態</h3>
+              <p id="sheet-current-state" class="sheet-editable" contenteditable="true"></p>
+            </section>
+
+            <section class="sheet-section">
+              <h3>2. 本日の施術ポイントと変化</h3>
+              <p id="sheet-treatment-summary" class="sheet-editable" contenteditable="true"></p>
+            </section>
+
+            <section class="sheet-section" id="sheet-photos-section">
+              <h3>📷 お身体・姿勢の記録写真</h3>
+              <div id="sheet-photos-grid" class="sheet-photos-grid"></div>
+            </section>
+
+            <section class="sheet-section">
+              <h3>3. ご自宅でできるおすすめセルフケア</h3>
+              <div id="sheet-selfcare-list" class="selfcare-list"></div>
+            </section>
+
+            <div class="sheet-bottom-grid">
+              <section class="sheet-section">
+                <h3>4. 日常生活で気をつけたいポイント</h3>
+                <ul id="sheet-precautions-list" class="precautions-list"></ul>
+              </section>
+              <section class="sheet-section">
+                <h3>5. 次回来院の目安</h3>
+                <p id="sheet-next-visit" class="sheet-editable" contenteditable="true"></p>
+              </section>
+            </div>
+
+            <footer class="sheet-footer">
+              <div class="sheet-closing" id="sheet-closing-message" contenteditable="true"></div>
+              <div class="sheet-clinic-footer" id="sheet-clinic-footer"></div>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==============================
+           4. 設定・バックアップ画面
+           ============================== -->
+      <section id="view-settings" class="view hidden no-print">
+        <header class="page-header">
+          <div>
+            <h1>設定・バックアップ</h1>
+            <p class="subtitle">Gemini / ChatGPT の API キー設定、院情報、データのバックアップと復元を行えます</p>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <!-- AI設定カード -->
+          <div class="card">
+            <h2>🤖 AI設定（Gemini / ChatGPT 両対応）</h2>
+            <p class="panel-desc">
+              使用する AI を選択し、対応する API キーを登録してください。API キー未設定時はデモモードで動作します。
+            </p>
+
+            <div class="form-group">
+              <label>使用する AI サービス</label>
+              <div class="provider-switch">
+                <label class="provider-option">
+                  <input type="radio" name="ai_provider" value="gemini" checked />
+                  <span><strong>Google Gemini</strong>（音声・写真を直接解析）</span>
+                </label>
+                <label class="provider-option">
+                  <input type="radio" name="ai_provider" value="openai" />
+                  <span><strong>ChatGPT (OpenAI)</strong>（Whisper + GPT Vision）</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="provider-box" id="box-gemini-settings">
+              <h3>Google Gemini 設定</h3>
+              <div class="form-group">
+                <label for="setting-gemini-key">Gemini API キー <span id="gemini-key-status" class="key-badge"></span></label>
+                <input type="password" id="setting-gemini-key" placeholder="AIza...（変更する場合のみ入力）" autocomplete="off" />
+                <div class="inline-actions">
+                  <button type="button" class="btn-link danger" id="btn-clear-gemini-key">Gemini キーを削除</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="setting-gemini-model">使用モデル</label>
+                <select id="setting-gemini-model">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash（おすすめ・高速＆高精度）</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro（より詳細な分析向け）</option>
+                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="provider-box" id="box-openai-settings">
+              <h3>ChatGPT (OpenAI) 設定</h3>
+              <div class="form-group">
+                <label for="setting-openai-key">OpenAI API キー <span id="openai-key-status" class="key-badge"></span></label>
+                <input type="password" id="setting-openai-key" placeholder="sk-...（変更する場合のみ入力）" autocomplete="off" />
+                <div class="inline-actions">
+                  <button type="button" class="btn-link danger" id="btn-clear-openai-key">OpenAI キーを削除</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="setting-openai-model">使用モデル</label>
+                <select id="setting-openai-model">
+                  <option value="gpt-4o-mini">gpt-4o-mini（おすすめ・低コスト＆高速）</option>
+                  <option value="gpt-4o">gpt-4o（高精度）</option>
+                  <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                </select>
+              </div>
+            </div>
+
+            <hr class="divider" />
+
+            <h3>🏥 院情報（アドバイス表に印字されます）</h3>
+            <div class="form-group">
+              <label for="setting-clinic-name">整体院名</label>
+              <input type="text" id="setting-clinic-name" placeholder="例：AKINU整体院" />
+            </div>
+            <div class="form-group">
+              <label for="setting-therapist-name">担当施術者名</label>
+              <input type="text" id="setting-therapist-name" placeholder="例：院長 田中 太郎" />
+            </div>
+            <div class="form-group">
+              <label for="setting-clinic-contact">連絡先・営業時間など</label>
+              <input type="text" id="setting-clinic-contact" placeholder="例：TEL 03-1234-5678 / 受付 9:00〜20:00" />
+            </div>
+
+            <button class="btn btn-primary" id="btn-save-settings">設定を保存する</button>
+          </div>
+
+          <!-- バックアップカード -->
+          <div class="card">
+            <h2>💾 データバックアップと復元</h2>
+            <p class="panel-desc">
+              データベース（患者情報・カルテ）とすべての音声・写真ファイルを1つの ZIP ファイルにまとめます。Windows と Mac の間でのデータ移行にも使えます。
+            </p>
+
+            <div class="backup-section">
+              <h3>バックアップを作成</h3>
+              <p class="hint-text">USBメモリや暗号化ストレージ等へ定期的に保存することをおすすめします。</p>
+              <button class="btn btn-primary" id="btn-export-backup">⬇️ 今すぐバックアップをダウンロード (ZIP)</button>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="backup-section">
+              <h3>バックアップから復元</h3>
+              <p class="hint-text warning-text">
+                ⚠️ 復元すると現在のデータはバックアップの内容で上書きされます（復元前に現在のデータは自動退避されます）。
+              </p>
+              <div class="restore-row">
+                <input type="file" id="backup-file-input" accept=".zip" />
+                <button class="btn btn-danger" id="btn-restore-backup">復元を実行する</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 患者登録・編集モーダル -->
+  <div id="patient-modal" class="modal hidden no-print">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="patient-modal-title">新規患者登録</h2>
+        <button class="btn-close" id="btn-close-patient-modal">✕</button>
+      </div>
+      <form id="patient-form">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="pf-code">患者番号（空欄で自動採番）</label>
+            <input type="text" id="pf-code" placeholder="例: P-0001" />
+          </div>
+          <div class="form-group">
+            <label for="pf-name">氏名 <span class="req">*</span></label>
+            <input type="text" id="pf-name" required placeholder="例: 山田 花子" />
+          </div>
+          <div class="form-group">
+            <label for="pf-kana">フリガナ</label>
+            <input type="text" id="pf-kana" placeholder="例: ヤマダ ハナコ" />
+          </div>
+          <div class="form-group">
+            <label for="pf-gender">性別</label>
+            <select id="pf-gender">
+              <option value="">未選択</option>
+              <option value="女性">女性</option>
+              <option value="男性">男性</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pf-birth">生年月日</label>
+            <input type="date" id="pf-birth" />
+          </div>
+          <div class="form-group">
+            <label for="pf-phone">電話番号</label>
+            <input type="tel" id="pf-phone" placeholder="例: 090-1234-5678" />
+          </div>
+          <div class="form-group">
+            <label for="pf-first-visit">初回来院日</label>
+            <input type="date" id="pf-first-visit" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="pf-chief">主訴</label>
+          <textarea id="pf-chief" rows="2" placeholder="例：慢性的な肩こり、腰の重だるさ"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="pf-history">既往歴</label>
+          <textarea id="pf-history" rows="2" placeholder="例：過去にぎっくり腰あり"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="pf-precautions">注意事項</label>
+          <textarea id="pf-precautions" rows="2" placeholder="例：強い押圧は苦手、うつ伏せ長時間は不可"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-patient-modal">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Webカメラ撮影モーダル -->
+  <div id="camera-modal" class="modal hidden no-print">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2>📸 カメラで撮影</h2>
+        <button class="btn-close" id="btn-close-camera-modal">✕</button>
+      </div>
+      <div class="camera-preview-wrap">
+        <video id="camera-video" autoplay playsinline></video>
+        <canvas id="camera-canvas" hidden></canvas>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-camera">閉じる</button>
+        <button type="button" class="btn btn-primary" id="btn-capture-photo">📸 シャッターを切る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ローディングオーバーレイ -->
+  <div id="loading-overlay" class="loading-overlay hidden no-print">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div id="loading-message">AI が解析しています...</div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

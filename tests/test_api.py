@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import io
+import zipfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("SEITAI_DATA_DIR", str(tmp_path / "data"))
+    from app.database import init_db
+    from app.main import app
+
+    init_db()
+    with TestClient(app) as tc:
+        yield tc
+
+
+def test_patient_crud_and_no_blood_pressure(client: TestClient):
+    # 登録
+    res = client.post(
+        "/api/patients",
+        json={
+            "name": "テスト 太郎",
+            "kana": "テスト タロウ",
+            "birth_date": "1985-04-01",
+            "gender": "男性",
+            "phone": "090-0000-1111",
+            "chief_complaint": "右肩の張りと腰痛",
+            "precautions": "強い刺激はNG",
+        },
+    )
+    assert res.status_code == 201
+    patient = res.json()
+    assert patient["patient_code"].startswith("P-")
+    assert "blood_pressure" not in patient
+
+    # 検索
+    res_list = client.get("/api/patients", params={"q": "タロウ"})
+    assert res_list.status_code == 200
+    assert len(res_list.json()) == 1
+
+    # 更新
+    res_upd = client.put(
+        f"/api/patients/{patient['id']}",
+        json={"chief_complaint": "腰痛がやや軽減"},
+    )
+    assert res_upd.status_code == 200
+    assert res_upd.json()["chief_complaint"] == "腰痛がやや軽減"
+
+
+def test_core_ai_workflow_and_media(client: TestClient):
+    # 患者作成
+    p = client.post("/api/patients", json={"name": "整体 花子", "chief_complaint": "首こり"}).json()
+
+    # 施術記録作成
+    v = client.post(f"/api/patients/{p['id']}/visits", json={"raw_memo": "右首に強い張り"}).json()
+    assert "blood_pressure" not in v
+    visit_id = v["id"]
+
+    # 音声・写真アップロード
+    res_audio = client.post(
+        f"/api/visits/{visit_id}/media",
+        files={"file": ("memo.webm", b"dummy-audio-bytes", "audio/webm")},
+        data={"media_type": "audio", "tag": "voice"},
+    )
+    assert res_audio.status_code == 201
+    assert "/" in res_audio.json()["file_path"]
+    assert "\\" not in res_audio.json()["file_path"]
+
+    # 最小の有効PNGヘッダ付きダミー画像
+    tiny_png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc`\x00\x00\x00\x02\x00\x01"
+        b"\xe2!\xbc3\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    res_photo = client.post(
+        f"/api/visits/{visit_id}/media",
+        files={"file": ("posture.png", tiny_png, "image/png")},
+        data={"media_type": "photo", "tag": "posture_side"},
+    )
+    assert res_photo.status_code == 201
+
+    # Step 1 -> Step 2: AI現状整理（デモモード）
+    res_ai1 = client.post(f"/api/visits/{visit_id}/ai-analyze", json={"raw_memo": "右首に強い張り・巻き肩あり"})
+    assert res_ai1.status_code == 200
+    body1 = res_ai1.json()
+    assert body1["is_demo"] is True
+    assert body1["visit"]["status"] == "analyzed"
+    assert "巻き肩" in body1["visit"]["symptoms"]
+    assert "姿勢写真（側面）" in body1["visit"]["posture_findings"]
+
+    # Step 2: 整体師が手直し保存
+    edited_symptoms = "右首から肩甲骨にかけての張り（整体師手直し済）"
+    res_edit = client.put(
+        f"/api/visits/{visit_id}",
+        json={"symptoms": edited_symptoms, "status": "edited"},
+    )
+    assert res_edit.status_code == 200
+    assert res_edit.json()["symptoms"] == edited_symptoms
+
+    # Step 2 -> Step 3: 手直し後の文言を再度AIへ渡してアドバイス表生成
+    res_ai2 = client.post(
+        f"/api/visits/{visit_id}/ai-advice",
+        json={"symptoms": edited_symptoms, "treatment": "頸部・肩甲骨の筋膜調整"},
+    )
+    assert res_ai2.status_code == 200
+    body2 = res_ai2.json()
+    assert body2["visit"]["status"] == "completed"
+    advice = body2["visit"]["advice"]
+    assert advice is not None
+    assert "整体師手直し済" in advice["current_state_summary"]
+    assert len(advice["self_care_items"]) >= 2
+
+
+def test_settings_gemini_and_openai_switch(client: TestClient):
+    res = client.put(
+        "/api/settings",
+        json={
+            "ai_provider": "openai",
+            "gemini_api_key": "AIza-test-gemini-key-1234",
+            "openai_api_key": "sk-test-openai-key-9876",
+            "clinic_name": "テスト整体院",
+        },
+    )
+    assert res.status_code == 200
+    s = res.json()
+    assert s["ai_provider"] == "openai"
+    assert s["has_gemini_key"] is True
+    assert s["has_openai_key"] is True
+    assert s["has_api_key"] is True
+    assert s["clinic_name"] == "テスト整体院"
+
+
+def test_backup_export_and_restore(client: TestClient):
+    p = client.post("/api/patients", json={"name": "バックアップ 確認"}).json()
+
+    # エクスポート
+    res_exp = client.get("/api/backup/export")
+    assert res_exp.status_code == 200
+    zip_bytes = res_exp.content
+    with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+        assert "seitai.db" in zf.namelist()
+
+    # 患者を削除してから復元
+    client.delete(f"/api/patients/{p['id']}")
+    assert len(client.get("/api/patients").json()) == 0
+
+    res_rst = client.post(
+        "/api/backup/restore",
+        files={"file": ("backup.zip", zip_bytes, "application/zip")},
+    )
+    assert res_rst.status_code == 200
+    patients_after = client.get("/api/patients").json()
+    assert len(patients_after) == 1
+    assert patients_after[0]["name"] == "バックアップ 確認"
+

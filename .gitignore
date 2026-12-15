@@ -1,0 +1,18 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local clinic data (patient records, DB, audio/photos, backups, API keys)
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
