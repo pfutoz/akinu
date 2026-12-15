@@ -7,6 +7,30 @@
 
 ---
 
+## 画面イメージ
+
+### 1. 患者一覧・検索画面
+患者番号・氏名・フリガナ・主訴からすぐに検索できます。
+![患者一覧画面](docs/screenshots/01_patients.png)
+
+### 2. Step 1：音声と写真の取り込み
+マイク録音（Chrome / Edge / Mac Safari 対応）や音声ファイル、姿勢・施術前後の写真を取り込み、AI に現状整理を依頼します。
+![Step 1 音声・写真取り込み](docs/screenshots/02_step1_input.png)
+
+### 3. Step 2：AI 整理結果の確認・手直し
+AI が文字化・整理したカルテ項目を整体師の目で自由に手直しし、確定内容をもとに最終アドバイス表を作成します。
+![Step 2 AI整理結果の確認・手直し](docs/screenshots/03_step2_edit.png)
+
+### 4. Step 3：最終アドバイス表（A4 印刷 / PDF 保存 / LINE 用コピー）
+手直し後の内容から患者さん向けのアドバイス表を自動作成します。シート上の文章は直接クリックして微調整でき、そのまま A4 印刷や LINE 用コピーが可能です。
+![Step 3 最終アドバイス表](docs/screenshots/04_step3_advice.png)
+
+### 5. 設定・バックアップ画面（Gemini / ChatGPT 両対応）
+Google Gemini と ChatGPT（OpenAI）のどちらの API キーでも利用でき、データベースと音声・写真をまとめて ZIP バックアップ／復元できます。
+![設定・バックアップ画面](docs/screenshots/05_settings.png)
+
+---
+
 ## Mac ユーザー向け：かんたんインストール方法
 
 ### 方法 1（一番かんたん・1行コマンド）
@@ -17,13 +41,12 @@ Mac の「ターミナル」を開いて、以下をそのままコピー＆ペ�
 curl -fsSL https://raw.githubusercontent.com/pfutoz/akinu/main/install_mac.sh | bash
 ```
 
-> ※リポジトリが Private（非公開）の場合は、以下の2行を実行してください：
+> ※リポジトリが Private（非公開）の場合は、以下のコマンドを実行してください：
 > ```bash
-> git clone https://github.com/pfutoz/akinu.git ~/Desktop/akinu
-> bash ~/Desktop/akinu/install_mac.sh
+> git clone https://github.com/pfutoz/akinu.git ~/Desktop/akinu && bash ~/Desktop/akinu/install_mac.sh
 > ```
 
-### 方法 2（フォルダをダウンロードした場合）
+### 方法 2（ZIP 等でフォルダをダウンロードした場合）
 1. ターミナルでフォルダに移動し、一度だけ `chmod +x 初回セットアップ.command 起動.command` を実行します。
 2. **`起動.command`** をダブルクリックします（初回は自動でセットアップが走り、完了後にブラウザが開きます）。
 
@@ -34,6 +57,57 @@ curl -fsSL https://raw.githubusercontent.com/pfutoz/akinu/main/install_mac.sh | 
 1. **`初回セットアップ.bat`** をダブルクリックします（初回のみ・数分かかります）。
 2. **`起動.bat`** をダブルクリックすると、ブラウザが自動で開きアプリが使えます（URL: `http://127.0.0.1:8000`）。
 3. 終了するときは、開いている黒いウィンドウ（コマンドプロンプト）を閉じてください。
+
+---
+
+## Claude を使っている方向け：自分の開発環境に取り込む方法
+
+Claude（**Claude Code** または **Claude デスクトップ / Web 版**）を使って、このアプリを自分好みにカスタマイズ・機能追加する手順です。
+
+### A. Claude Code（ターミナル版 / VS Code / デスクトップアプリ）を使う場合【おすすめ】
+
+1. **リポジトリを自分の PC へ取り込む**
+   ターミナル（Mac）または PowerShell（Windows）で以下を実行します：
+   ```bash
+   git clone https://github.com/pfutoz/akinu.git ~/Desktop/akinu
+   cd ~/Desktop/akinu
+   ```
+   *(自分の GitHub アカウントで管理したい場合は、先に GitHub 右上の **Fork** ボタンでフォークしてから、自分のフォーク先 URL を `git clone` してください)*
+
+2. **ローカルで一度動く状態にする**
+   - Mac: `bash install_mac.sh`（または `初回セットアップ.command` をダブルクリック）
+   - Windows: `初回セットアップ.bat` をダブルクリック
+
+3. **Claude Code を起動する**
+   - **ターミナル版**: `cd ~/Desktop/akinu` の状態で `claude` と入力して起動
+   - **Claude Code デスクトップ / VS Code**: 「フォルダを開く（Open Folder）」から `akinu` フォルダを選択
+
+4. **最初に Claude へ送るおすすめプロンプト**
+   ```text
+   このリポジトリ（AKINU整体院カルテ＆AIアドバイスアプリ）の構成を読み込んで把握してください。
+   まずは動かせる状態を確認し、その後で機能追加やデザイン調整をお願いしたいです。
+   変更するときは既存の機能を壊さないようにし、最後に pytest でテストも実行してください。
+   ```
+
+### B. Claude（Web 版 / デスクトップのチャット画面）を使う場合
+
+1. **GitHub 連携を使う場合（Claude Pro / Team 等）**
+   - Claude の「**Projects（プロジェクト）**」を新規作成します。
+   - プロジェクトの知識（Knowledge）から **GitHub 連携** を選び、`pfutoz/akinu` リポジトリを追加します。
+   - チャットで「`static/index.html` のアドバイス表に次回予約日欄を追加したい」のように相談すると、リポジトリ全体を踏まえた修正コードを提案してもらえます。
+
+2. **ZIP ダウンロードで取り込む場合**
+   - GitHub ページの緑色ボタン **「<> Code」→「Download ZIP」** でパソコンに保存して解凍します。
+   - 変更したいファイル（画面なら `static/`、AI や保存処理なら `app/`）を Claude のチャットへドラッグ＆ドロップして修正を依頼してください。
+
+### カスタマイズ時のポイント
+- **ファイル構成**:
+  - `app/main.py`: サーバー・API 本体
+  - `app/ai_service.py`: Gemini / ChatGPT のプロンプトと解析処理（**AI の出力内容や口調を変えたいときはここ**）
+  - `app/database.py`: SQLite データベース定義
+  - `static/index.html` / `styles.css` / `app.js`: 画面と A4 アドバイス表のデザイン
+  - `tests/test_api.py`: 自動テスト（`.venv/bin/python -m pytest` または `.venv\Scripts\python.exe -m pytest` で実行）
+- **注意点**: 実際の患者データや API キーを登録したあとに GitHub へ `git push` する場合は、`data/seitai.db` に個人情報が含まれるため、リポジトリを **Private（非公開）** にするか `.gitignore` に `data/` を追加してください。
 
 ---
 
