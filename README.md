@@ -7,6 +7,18 @@
 
 ---
 
+## 目次
+
+1. [画面イメージ](#screenshots)
+2. [Mac ユーザー向け：かんたんインストール方法](#mac-install)
+3. [Windows ユーザー向け：はじめ方](#windows-install)
+4. [Claude を使っている方向け：自分の開発環境に取り込む方法](#claude-setup)
+5. [AI API キーの設定方法（Gemini / ChatGPT 両対応）](#api-key-setup)
+6. [データの保存場所とバックアップ移行（Windows ⇔ Mac）](#backup)
+
+---
+
+<a id="screenshots"></a>
 ## 画面イメージ
 
 ### 1. 患者一覧・検索画面
@@ -31,6 +43,7 @@ Google Gemini と ChatGPT（OpenAI）のどちらの API キーでも利用で�
 
 ---
 
+<a id="mac-install"></a>
 ## Mac ユーザー向け：かんたんインストール方法
 
 ### 方法 1（一番かんたん・1行コマンド）
@@ -52,6 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/pfutoz/akinu/main/install_mac.sh | 
 
 ---
 
+<a id="windows-install"></a>
 ## Windows ユーザー向け：はじめ方
 
 1. **`初回セットアップ.bat`** をダブルクリックします（初回のみ・数分かかります）。
@@ -60,6 +74,7 @@ curl -fsSL https://raw.githubusercontent.com/pfutoz/akinu/main/install_mac.sh | 
 
 ---
 
+<a id="claude-setup"></a>
 ## Claude を使っている方向け：自分の開発環境に取り込む方法
 
 Claude（**Claude Code** または **Claude デスクトップ / Web 版**）を使って、このアプリを自分好みにカスタマイズ・機能追加する手順です。
@@ -111,6 +126,7 @@ Claude（**Claude Code** または **Claude デスクトップ / Web 版**）を
 
 ---
 
+<a id="api-key-setup"></a>
 ## AI API キーの設定方法（Gemini / ChatGPT 両対応）
 
 1. アプリ左メニューの **「設定・バックアップ」** を開きます。
@@ -123,6 +139,7 @@ Claude（**Claude Code** または **Claude デスクトップ / Web 版**）を
 
 ---
 
+<a id="backup"></a>
 ## データの保存場所とバックアップ移行（Windows ⇔ Mac）
 
 - データベース: `data/seitai.db`
