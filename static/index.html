@@ -32,6 +32,8 @@
     <symbol id="ico-hard-drive" viewBox="0 0 24 24"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></symbol>
     <symbol id="ico-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
     <symbol id="ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="ico-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+    <symbol id="ico-check-circle" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -123,6 +125,9 @@
               <div class="profile-meta" id="detail-patient-meta"></div>
             </div>
             <div class="header-actions">
+              <button class="btn btn-primary" id="btn-open-patient-summary">
+                <svg class="ico"><use href="#ico-activity"></use></svg> 患者サマリー
+              </button>
               <button class="btn btn-secondary" id="btn-edit-patient">基本情報を編集</button>
               <button class="btn btn-danger-outline" id="btn-delete-patient">削除</button>
             </div>
@@ -130,7 +135,7 @@
 
           <div class="profile-details-grid">
             <div class="info-block">
-              <div class="info-label">主訴</div>
+              <div class="info-label">初診時の主訴</div>
               <div class="info-text" id="detail-chief-complaint">-</div>
             </div>
             <div class="info-block">
@@ -152,6 +157,130 @@
         </div>
 
         <div id="visits-timeline" class="visits-timeline"></div>
+      </section>
+
+      <!-- ==============================
+           2.5 患者サマリー画面（初診時主訴・主訴の変遷・経過）
+           ============================== -->
+      <section id="view-patient-summary" class="view hidden no-print">
+        <div class="breadcrumb">
+          <button class="btn-link" id="btn-back-from-summary">← 患者カルテに戻る</button>
+          <div class="header-actions">
+            <button class="btn btn-primary btn-sm" id="btn-summary-new-visit">
+              <svg class="ico ico-sm"><use href="#ico-mic"></use></svg> ＋ 新しい施術を記録
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="profile-top">
+            <div>
+              <span class="badge badge-code" id="summary-patient-code">P-0001</span>
+              <h1 id="summary-patient-name" class="profile-name">患者サマリー</h1>
+              <div class="profile-meta" id="summary-patient-meta"></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">初回来院日</div>
+              <div class="kpi-value" id="summary-kpi-first">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">総施術回数</div>
+              <div class="kpi-value" id="summary-kpi-visits">0 回</div>
+            </div>
+            <div class="kpi-card kpi-active">
+              <div class="kpi-label">継続中の主訴</div>
+              <div class="kpi-value" id="summary-kpi-active">0 件</div>
+            </div>
+            <div class="kpi-card kpi-resolved">
+              <div class="kpi-label">解消済みの主訴</div>
+              <div class="kpi-value" id="summary-kpi-resolved">0 件</div>
+            </div>
+          </div>
+
+          <div class="initial-complaint-box">
+            <div class="initial-complaint-badge">初診時の主訴（原点）</div>
+            <div id="summary-initial-complaint" class="initial-complaint-text">-</div>
+          </div>
+
+          <div class="profile-details-grid">
+            <div class="info-block">
+              <div class="info-label">既往歴</div>
+              <div class="info-text" id="summary-medical-history">-</div>
+            </div>
+            <div class="info-block info-warn">
+              <div class="info-label"><svg class="ico ico-sm"><use href="#ico-alert"></use></svg> 注意事項</div>
+              <div class="info-text" id="summary-precautions">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 主訴の変遷トラッカー -->
+        <div class="card">
+          <div class="panel-header-flex">
+            <div>
+              <h2><svg class="ico"><use href="#ico-activity"></use></svg> 主訴の経過・変遷</h2>
+              <p class="panel-desc">解消日を記録しない限り「継続中」として管理されます。通院中に新しく現れた主訴も追加できます。</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-toggle-add-complaint">＋ 主訴を追加</button>
+          </div>
+
+          <form id="add-complaint-form" class="add-complaint-form hidden">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="cf-title">主訴の内容 <span class="req">*</span></label>
+                <input type="text" id="cf-title" required placeholder="例：腰痛、右肩の挙上痛、首こり" />
+              </div>
+              <div class="form-group">
+                <label for="cf-started">確認・発生日</label>
+                <input type="date" id="cf-started" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="cf-note">補足メモ（任意）</label>
+              <input type="text" id="cf-note" placeholder="例：デスクワーク増加後に発症" />
+            </div>
+            <div class="header-actions" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-add-complaint">キャンセル</button>
+              <button type="submit" class="btn btn-primary btn-sm">継続中の主訴として追加</button>
+            </div>
+          </form>
+
+          <div class="complaints-two-col">
+            <div class="complaints-col">
+              <h3 class="complaints-col-title active-title">現在 継続中の主訴</h3>
+              <div id="summary-active-complaints" class="complaints-list"></div>
+            </div>
+            <div class="complaints-col">
+              <h3 class="complaints-col-title resolved-title">
+                <svg class="ico ico-sm"><use href="#ico-check-circle"></use></svg> 解消済みの主訴
+              </h3>
+              <div id="summary-resolved-complaints" class="complaints-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 施術経過サマリー -->
+        <div class="card">
+          <h2><svg class="ico"><use href="#ico-clipboard"></use></svg> 施術経過サマリー（時系列）</h2>
+          <p class="panel-desc">行をクリックすると該当日のカルテ・アドバイス表を開きます。</p>
+          <div class="table-scroll-wrap">
+            <table class="data-table" id="summary-visits-table">
+              <thead>
+                <tr>
+                  <th>施術日</th>
+                  <th>状態</th>
+                  <th>今回の症状</th>
+                  <th>施術内容</th>
+                  <th>施術後の変化</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ==============================
@@ -713,7 +842,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="pf-chief">主訴</label>
+          <label for="pf-chief">初診時の主訴</label>
           <textarea id="pf-chief" rows="2" placeholder="例：慢性的な肩こり、腰の重だるさ"></textarea>
         </div>
         <div class="form-group">

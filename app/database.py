@@ -131,6 +131,20 @@ def init_db() -> None:
                 FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE SET NULL
             );
 
+            CREATE TABLE IF NOT EXISTS patient_complaints (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                is_initial INTEGER NOT NULL DEFAULT 0,
+                started_date TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'active',
+                resolved_date TEXT DEFAULT '',
+                note TEXT DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
+            );
+
             CREATE TABLE IF NOT EXISTS app_settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL DEFAULT ''

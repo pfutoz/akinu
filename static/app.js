@@ -106,6 +106,7 @@
     const navMap = {
       "view-patients": "#nav-patients",
       "view-patient-detail": "#nav-patients",
+      "view-patient-summary": "#nav-patients",
       "view-visit-editor": "#nav-patients",
       "view-visits-overview": "#nav-visits-overview",
       "view-appointments": "#nav-appointments",
@@ -328,11 +329,11 @@
           <div class="visit-item-card" data-visit-id="${v.id}">
             <div class="visit-item-top">
               <div>
-                <span class="visit-date-title">📅 ${escapeHtml(v.visit_date)}</span>
+                <span class="visit-date-title"><svg class="ico ico-sm"><use href="#ico-calendar"></use></svg> ${escapeHtml(v.visit_date)}</span>
                 <span class="badge badge-status-${escapeHtml(v.status)}" style="margin-left:8px;">${escapeHtml(statusLabel)}</span>
               </div>
               <div style="font-size:12px;color:var(--text-muted)">
-                🎙️ 音声 ${v.audio_count || 0}件 / 📷 写真 ${v.photo_count || 0}枚
+                <svg class="ico ico-sm"><use href="#ico-mic"></use></svg> 音声 ${v.audio_count || 0}件 / <svg class="ico ico-sm"><use href="#ico-camera"></use></svg> 写真 ${v.photo_count || 0}枚
               </div>
             </div>
             <div class="visit-item-body">
@@ -347,6 +348,165 @@
 
     list.querySelectorAll(".visit-item-card").forEach((el) => {
       el.addEventListener("click", () => openVisitEditor(Number(el.dataset.visitId)));
+    });
+  }
+
+  // ============================
+  // 患者サマリー画面（初診時主訴・主訴変遷・経過）
+  // ============================
+  function formatJpMonthDay(ymd) {
+    if (!ymd || !ymd.includes("-")) return ymd || "";
+    const parts = ymd.split("-");
+    return `${Number(parts[1])}月${Number(parts[2])}日`;
+  }
+
+  async function openPatientSummary(patientId) {
+    const data = await apiFetch(`/api/patients/${patientId}/summary`);
+    state.currentPatient = data.patient;
+    const p = data.patient;
+    const st = data.stats;
+    const age = calcAge(p.birth_date);
+
+    $("#summary-patient-code").textContent = p.patient_code;
+    $("#summary-patient-name").textContent = `${p.name} 様の患者サマリー`;
+    $("#summary-patient-meta").textContent = [
+      p.kana,
+      age ? `${age} (${p.birth_date})` : p.birth_date,
+      p.gender,
+      p.phone ? `TEL: ${p.phone}` : "",
+    ]
+      .filter(Boolean)
+      .join("  |  ");
+
+    $("#summary-kpi-first").textContent = p.first_visit_date || "-";
+    $("#summary-kpi-visits").textContent = `${st.visit_count} 回`;
+    $("#summary-kpi-active").textContent = `${st.active_complaints} 件`;
+    $("#summary-kpi-resolved").textContent = `${st.resolved_complaints} 件`;
+
+    $("#summary-initial-complaint").textContent = p.chief_complaint || "未登録";
+    $("#summary-medical-history").textContent = p.medical_history || "特記事項なし";
+    $("#summary-precautions").textContent = p.precautions || "特記事項なし";
+
+    renderSummaryComplaints(data.complaints || []);
+    renderSummaryVisitsTable(data.visits || []);
+
+    $("#add-complaint-form").classList.add("hidden");
+    switchView("view-patient-summary");
+  }
+
+  function renderSummaryComplaints(complaints) {
+    const active = complaints.filter((c) => c.status === "active");
+    const resolved = complaints.filter((c) => c.status === "resolved");
+    const today = formatDateYMD(new Date());
+
+    const activeEl = $("#summary-active-complaints");
+    activeEl.innerHTML = active.length
+      ? active
+          .map(
+            (c) => `
+          <div class="complaint-item">
+            <div class="complaint-item-top">
+              <div class="complaint-title">${escapeHtml(c.title)}</div>
+              ${c.is_initial ? `<span class="badge badge-code">初診時</span>` : ""}
+            </div>
+            <div class="complaint-meta">
+              確認日: ${escapeHtml(c.started_date)} 〜 継続中${c.note ? ` ／ ${escapeHtml(c.note)}` : ""}
+            </div>
+            <div class="complaint-actions">
+              <input type="date" class="input-sm" value="${today}" data-resolve-date="${c.id}" />
+              <button class="btn btn-primary btn-sm" data-resolve-complaint="${c.id}">解消済にする</button>
+              <button class="btn-link danger" data-del-complaint="${c.id}">削除</button>
+            </div>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="hint-text">現在継続中の主訴はありません。</div>`;
+
+    const resolvedEl = $("#summary-resolved-complaints");
+    resolvedEl.innerHTML = resolved.length
+      ? resolved
+          .map(
+            (c) => `
+          <div class="complaint-item resolved">
+            <div class="complaint-item-top">
+              <div class="complaint-title">${escapeHtml(c.title)}</div>
+              ${c.is_initial ? `<span class="badge badge-code">初診時</span>` : ""}
+            </div>
+            <div class="complaint-resolved-tag">
+              ${escapeHtml(formatJpMonthDay(c.resolved_date))} 解消（${escapeHtml(c.resolved_date)}）
+            </div>
+            <div class="complaint-meta">
+              確認日: ${escapeHtml(c.started_date)}${c.note ? ` ／ ${escapeHtml(c.note)}` : ""}
+            </div>
+            <div class="complaint-actions">
+              <button class="btn btn-secondary btn-sm" data-reopen-complaint="${c.id}">継続中に戻す</button>
+              <button class="btn-link danger" data-del-complaint="${c.id}">削除</button>
+            </div>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="hint-text">まだ解消済みの主訴はありません。</div>`;
+
+    $$("[data-resolve-complaint]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const cid = btn.dataset.resolveComplaint;
+        const rDate = $(`[data-resolve-date="${cid}"]`)?.value || today;
+        await apiFetch(`/api/complaints/${cid}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "resolved", resolved_date: rDate }),
+        });
+        showToast(`${formatJpMonthDay(rDate)} 解消として記録しました。`);
+        await openPatientSummary(state.currentPatient.id);
+      });
+    });
+
+    $$("[data-reopen-complaint]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await apiFetch(`/api/complaints/${btn.dataset.reopenComplaint}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "active", resolved_date: "" }),
+        });
+        showToast("継続中の主訴に戻しました。");
+        await openPatientSummary(state.currentPatient.id);
+      });
+    });
+
+    $$("[data-del-complaint]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("この主訴レコードを削除しますか？")) return;
+        await apiFetch(`/api/complaints/${btn.dataset.delComplaint}`, { method: "DELETE" });
+        showToast("主訴を削除しました。");
+        await openPatientSummary(state.currentPatient.id);
+      });
+    });
+  }
+
+  function renderSummaryVisitsTable(visits) {
+    const tbody = $("#summary-visits-table tbody");
+    if (!visits.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">まだ施術記録がありません</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = visits
+      .map(
+        (v) => `
+        <tr class="summary-visit-row" data-summary-visit="${v.id}">
+          <td><strong>${escapeHtml(v.visit_date)}</strong></td>
+          <td><span class="badge badge-status-${escapeHtml(v.status)}">${escapeHtml(STATUS_LABELS[v.status] || v.status)}</span></td>
+          <td title="${escapeHtml(v.symptoms || v.raw_memo || "")}">${escapeHtml(v.symptoms || v.raw_memo || "-")}</td>
+          <td title="${escapeHtml(v.treatment || "")}">${escapeHtml(v.treatment || "-")}</td>
+          <td title="${escapeHtml(v.after_condition || "")}">${escapeHtml(v.after_condition || "-")}</td>
+        </tr>
+      `
+      )
+      .join("");
+
+    tbody.querySelectorAll("[data-summary-visit]").forEach((tr) => {
+      tr.addEventListener("click", () => openVisitEditor(Number(tr.dataset.summaryVisit)));
     });
   }
 
@@ -1335,6 +1495,40 @@
       switchView("view-patients");
       await loadPatients($("#patient-search-input").value);
     });
+    $("#btn-open-patient-summary").addEventListener("click", () => {
+      if (state.currentPatient) openPatientSummary(state.currentPatient.id);
+    });
+    $("#btn-back-from-summary").addEventListener("click", () => {
+      if (state.currentPatient) openPatientDetail(state.currentPatient.id);
+    });
+    $("#btn-summary-new-visit").addEventListener("click", createNewVisitAndOpen);
+    $("#btn-toggle-add-complaint").addEventListener("click", () => {
+      $("#cf-started").value = formatDateYMD(new Date());
+      $("#add-complaint-form").classList.toggle("hidden");
+    });
+    $("#btn-cancel-add-complaint").addEventListener("click", () => {
+      $("#add-complaint-form").classList.add("hidden");
+    });
+    $("#add-complaint-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.currentPatient) return;
+      await apiFetch(`/api/patients/${state.currentPatient.id}/complaints`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: $("#cf-title").value.trim(),
+          started_date: $("#cf-started").value || formatDateYMD(new Date()),
+          note: $("#cf-note").value.trim(),
+          is_initial: false,
+          status: "active",
+        }),
+      });
+      $("#cf-title").value = "";
+      $("#cf-note").value = "";
+      showToast("新しい主訴（継続中）を追加しました。");
+      await openPatientSummary(state.currentPatient.id);
+    });
+
     $("#btn-edit-patient").addEventListener("click", () => openPatientModal(state.currentPatient));
     $("#btn-delete-patient").addEventListener("click", async () => {
       if (!state.currentPatient) return;

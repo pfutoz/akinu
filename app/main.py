@@ -30,6 +30,8 @@ from .schemas import (
     AdviceSheetData,
     AppointmentCreate,
     AppointmentUpdate,
+    ComplaintCreate,
+    ComplaintUpdate,
     PatientCreate,
     PatientUpdate,
     SettingsUpdate,
@@ -169,7 +171,19 @@ def create_patient(payload: PatientCreate):
             ),
         )
         conn.commit()
-        row = conn.execute("SELECT * FROM patients WHERE id = ?", (cur.lastrowid,)).fetchone()
+        new_patient_id = cur.lastrowid
+        # 初診時の主訴が入力されていれば、主訴トラッカーにも自動で初診時主訴(継続中)として登録
+        if payload.chief_complaint.strip():
+            conn.execute(
+                """
+                INSERT INTO patient_complaints (
+                    patient_id, title, is_initial, started_date, status, resolved_date, note, created_at, updated_at
+                ) VALUES (?, ?, 1, ?, 'active', '', '初診時の主訴', ?, ?)
+                """,
+                (new_patient_id, payload.chief_complaint.strip(), first_visit, now, now),
+            )
+            conn.commit()
+        row = conn.execute("SELECT * FROM patients WHERE id = ?", (new_patient_id,)).fetchone()
     return dict(row)
 
 
@@ -258,6 +272,169 @@ def delete_patient(patient_id: int):
 
     for m in media_rows:
         _safe_unlink_media(m["file_path"])
+    return {"deleted": True}
+
+
+# =========================
+# 患者サマリー & 主訴の経過管理 API
+# =========================
+def _ensure_initial_complaint(conn: Any, patient_row: Any) -> None:
+    """既存患者で主訴履歴が未作成かつ初診時主訴がある場合、初診時主訴を自動シードする。"""
+    cnt = conn.execute(
+        "SELECT COUNT(*) AS c FROM patient_complaints WHERE patient_id = ?",
+        (patient_row["id"],),
+    ).fetchone()["c"]
+    if cnt == 0 and (patient_row["chief_complaint"] or "").strip():
+        now = now_iso()
+        started = (patient_row["first_visit_date"] or "").strip() or date.today().isoformat()
+        conn.execute(
+            """
+            INSERT INTO patient_complaints (
+                patient_id, title, is_initial, started_date, status, resolved_date, note, created_at, updated_at
+            ) VALUES (?, ?, 1, ?, 'active', '', '初診時の主訴', ?, ?)
+            """,
+            (patient_row["id"], patient_row["chief_complaint"].strip(), started, now, now),
+        )
+        conn.commit()
+
+
+@app.get("/api/patients/{patient_id}/summary")
+def get_patient_summary(patient_id: int):
+    with get_connection() as conn:
+        patient = conn.execute("SELECT * FROM patients WHERE id = ?", (patient_id,)).fetchone()
+        if not patient:
+            raise HTTPException(status_code=404, detail="患者が見つかりません。")
+
+        _ensure_initial_complaint(conn, patient)
+
+        complaints = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT * FROM patient_complaints
+                WHERE patient_id = ?
+                ORDER BY
+                    CASE WHEN status = 'active' THEN 0 ELSE 1 END ASC,
+                    is_initial DESC,
+                    started_date DESC,
+                    id DESC
+                """,
+                (patient_id,),
+            ).fetchall()
+        ]
+        visits = [
+            _row_to_visit_dict(v)
+            for v in conn.execute(
+                """
+                SELECT
+                    v.*,
+                    (SELECT COUNT(*) FROM visit_media m WHERE m.visit_id = v.id AND m.media_type = 'audio') AS audio_count,
+                    (SELECT COUNT(*) FROM visit_media m WHERE m.visit_id = v.id AND m.media_type = 'photo') AS photo_count
+                FROM visits v
+                WHERE v.patient_id = ?
+                ORDER BY v.visit_date DESC, v.id DESC
+                """,
+                (patient_id,),
+            ).fetchall()
+        ]
+
+    active_count = sum(1 for c in complaints if c["status"] == "active")
+    resolved_count = sum(1 for c in complaints if c["status"] == "resolved")
+    return {
+        "patient": dict(patient),
+        "stats": {
+            "visit_count": len(visits),
+            "last_visit_date": visits[0]["visit_date"] if visits else "",
+            "active_complaints": active_count,
+            "resolved_complaints": resolved_count,
+        },
+        "complaints": complaints,
+        "visits": visits,
+    }
+
+
+@app.post("/api/patients/{patient_id}/complaints", status_code=201)
+def create_patient_complaint(patient_id: int, payload: ComplaintCreate):
+    now = now_iso()
+    started = (payload.started_date or "").strip() or date.today().isoformat()
+    status = payload.status if payload.status in ("active", "resolved") else "active"
+    resolved_date = payload.resolved_date.strip()
+    if status == "resolved" and not resolved_date:
+        resolved_date = date.today().isoformat()
+    if status == "active":
+        resolved_date = ""
+
+    with get_connection() as conn:
+        p = conn.execute("SELECT id FROM patients WHERE id = ?", (patient_id,)).fetchone()
+        if not p:
+            raise HTTPException(status_code=404, detail="患者が見つかりません。")
+        cur = conn.execute(
+            """
+            INSERT INTO patient_complaints (
+                patient_id, title, is_initial, started_date, status, resolved_date, note, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                patient_id,
+                payload.title.strip(),
+                1 if payload.is_initial else 0,
+                started,
+                status,
+                resolved_date,
+                payload.note.strip(),
+                now,
+                now,
+            ),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM patient_complaints WHERE id = ?", (cur.lastrowid,)).fetchone()
+    return dict(row)
+
+
+@app.put("/api/complaints/{complaint_id}")
+def update_patient_complaint(complaint_id: int, payload: ComplaintUpdate):
+    with get_connection() as conn:
+        existing = conn.execute("SELECT * FROM patient_complaints WHERE id = ?", (complaint_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="主訴レコードが見つかりません。")
+
+        data = payload.model_dump(exclude_unset=True)
+        if "is_initial" in data and data["is_initial"] is not None:
+            data["is_initial"] = 1 if data["is_initial"] else 0
+
+        new_status = data.get("status", existing["status"])
+        if new_status == "resolved":
+            if not (data.get("resolved_date") or existing["resolved_date"]):
+                data["resolved_date"] = date.today().isoformat()
+        elif new_status == "active":
+            data["resolved_date"] = ""
+
+        fields = []
+        values: list[Any] = []
+        for k, v in data.items():
+            if v is not None:
+                fields.append(f"{k} = ?")
+                values.append(v.strip() if isinstance(v, str) else v)
+
+        if fields:
+            fields.append("updated_at = ?")
+            values.append(now_iso())
+            values.append(complaint_id)
+            conn.execute(f"UPDATE patient_complaints SET {', '.join(fields)} WHERE id = ?", values)
+            conn.commit()
+
+        row = conn.execute("SELECT * FROM patient_complaints WHERE id = ?", (complaint_id,)).fetchone()
+    return dict(row)
+
+
+@app.delete("/api/complaints/{complaint_id}")
+def delete_patient_complaint(complaint_id: int):
+    with get_connection() as conn:
+        existing = conn.execute("SELECT id FROM patient_complaints WHERE id = ?", (complaint_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="主訴レコードが見つかりません。")
+        conn.execute("DELETE FROM patient_complaints WHERE id = ?", (complaint_id,))
+        conn.commit()
     return {"deleted": True}
 
 
@@ -903,7 +1080,8 @@ def download_appointment_ics(appt_id: int):
 # マスターメンテ（DB閲覧専用）API
 # =========================
 MASTER_TABLE_LABELS = {
-    "patients": "患者マスター（基本情報・主訴・注意事項）",
+    "patients": "患者マスター（基本情報・初診時主訴・注意事項）",
+    "patient_complaints": "患者別主訴経過マスター（継続中・解消日管理）",
     "visits": "施術記録マスター（AI整理・手直し・アドバイス表）",
     "visit_media": "メディアマスター（音声・写真ファイル参照）",
     "appointments": "予約マスター（Googleカレンダー連携・1時間枠）",

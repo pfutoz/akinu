@@ -208,3 +208,41 @@ def test_visits_overview_appointments_and_master_db(client: TestClient):
     assert "secret" not in rows_by_key["gemini_api_key"]
 
 
+def test_patient_summary_and_complaint_lifecycle(client: TestClient):
+    # 初診時の主訴付きで患者登録 -> 自動で初診時主訴が継続中として登録される
+    p = client.post(
+        "/api/patients",
+        json={"name": "経過 確認", "first_visit_date": "2026-12-01", "chief_complaint": "腰痛"},
+    ).json()
+
+    s1 = client.get(f"/api/patients/{p['id']}/summary").json()
+    assert s1["stats"]["active_complaints"] == 1
+    assert s1["stats"]["resolved_complaints"] == 0
+    assert s1["complaints"][0]["title"] == "腰痛"
+    assert s1["complaints"][0]["is_initial"] == 1
+    assert s1["complaints"][0]["status"] == "active"
+
+    # 通院中に新たな主訴「右肩のハリ」を追加
+    c2 = client.post(
+        f"/api/patients/{p['id']}/complaints",
+        json={"title": "右肩のハリ", "started_date": "2026-12-10", "note": "PC作業増加"},
+    ).json()
+    assert c2["status"] == "active"
+
+    # 初診時の「腰痛」を 2026-12-15 解消として記録
+    initial_cid = s1["complaints"][0]["id"]
+    upd = client.put(
+        f"/api/complaints/{initial_cid}",
+        json={"status": "resolved", "resolved_date": "2026-12-15"},
+    ).json()
+    assert upd["status"] == "resolved"
+    assert upd["resolved_date"] == "2026-12-15"
+
+    # サマリー再確認：継続中1件（右肩のハリ）、解消済1件（腰痛）、初診時主訴は固定保持
+    s2 = client.get(f"/api/patients/{p['id']}/summary").json()
+    assert s2["patient"]["chief_complaint"] == "腰痛"
+    assert s2["stats"]["active_complaints"] == 1
+    assert s2["stats"]["resolved_complaints"] == 1
+
+
+

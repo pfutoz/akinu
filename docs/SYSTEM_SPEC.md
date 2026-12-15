@@ -150,6 +150,7 @@ erDiagram
 | **追加⑤ README 充実** | 画面スクリーンショット、目次（アンカーリンク）、Claude（Claude Code / Claude Desktop）向け取り込み手順を追加 | `README.md`, `docs/screenshots/*.png` |
 | **追加⑥ 新業務機能 3 種** | **マスターメンテ（DB閲覧専用）**、**患者別・日別施術一覧**、**予約管理（Googleカレンダー連携・基本1時間）** を実装 | `app/database.py`, `app/schemas.py`, `app/main.py`, `static/*`, `tests/test_api.py` |
 | **変更⑦ UI 整理＆アイコン刷新** | Google カレンダー設定を「設定・バックアップ」へ移動し **3タブ分離**。アプリ全体の絵文字を統一ミニマル **SVG アイコン** へ刷新 | `static/index.html`, `static/styles.css`, `static/app.js` |
+| **追加⑧ 患者サマリー＆主訴経過管理** | 患者カルテから開ける **患者サマリー画面** と `patient_complaints` テーブルを追加。初診時の主訴を固定保持しつつ、主訴の「継続中 ⇔ 〇月●日 解消」・新規主訴追加を管理 | `app/database.py`, `app/schemas.py`, `app/main.py`, `static/*`, `tests/test_api.py` |
 
 ---
 
@@ -166,3 +167,4 @@ erDiagram
 3. `test_settings_gemini_and_openai_switch` — Gemini / OpenAI 切り替え＆API キー保存・マスク確認
 4. `test_backup_export_and_restore` — ZIP バックアップ出力および復元確認
 5. `test_visits_overview_appointments_and_master_db` — 日別/患者別施術一覧、予約1時間自動計算＆GoogleカレンダーURL・ICS生成、DBマスター閲覧＆APIキーマスク確認
+

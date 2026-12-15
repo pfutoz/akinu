@@ -25,6 +25,10 @@
 患者番号・氏名・フリガナ・主訴からすぐに検索できます。
 ![患者一覧画面](docs/screenshots/01_patients.png)
 
+### 1.5 患者サマリー画面（初診時の主訴・主訴の継続／解消トラッカー）
+初診時の主訴を原点として固定保持しつつ、通院中に変化する主訴を「継続中」と「〇月●日 解消」で管理できます。
+![患者サマリー画面](docs/screenshots/09_patient_summary.png)
+
 ### 2. Step 1：音声と写真の取り込み
 マイク録音（Chrome / Edge / Mac Safari 対応）や音声ファイル、姿勢・施術前後の写真を取り込み、AI に現状整理を依頼します。
 ![Step 1 音声・写真取り込み](docs/screenshots/02_step1_input.png)

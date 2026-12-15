@@ -75,6 +75,24 @@ class AIAnalysisResult(BaseModel):
     therapist_notes: str = Field(default="", description="今後の注意点・申し送り・次回に向けたメモ")
 
 
+class ComplaintCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    is_initial: bool = False
+    started_date: Optional[str] = None
+    status: str = "active"
+    resolved_date: str = ""
+    note: str = ""
+
+
+class ComplaintUpdate(BaseModel):
+    title: Optional[str] = None
+    is_initial: Optional[bool] = None
+    started_date: Optional[str] = None
+    status: Optional[str] = None
+    resolved_date: Optional[str] = None
+    note: Optional[str] = None
+
+
 class AppointmentCreate(BaseModel):
     patient_id: Optional[int] = None
     patient_name: str = Field(..., min_length=1, max_length=100)

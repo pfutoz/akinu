@@ -1539,6 +1539,171 @@ input[type="time"] {
 }
 
 /* ================================
+   患者サマリー・主訴変遷トラッカー
+   ================================ */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.kpi-card {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.kpi-card.kpi-active {
+  background: #fff8f2;
+  border-color: #f3c8a6;
+}
+
+.kpi-card.kpi-resolved {
+  background: #f1f9f4;
+  border-color: #b7dfc7;
+}
+
+.kpi-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.kpi-value {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 4px;
+  color: var(--text);
+}
+
+.initial-complaint-box {
+  background: linear-gradient(135deg, #e9f5f0, #f6fbf9);
+  border: 1px solid #b6dcd0;
+  border-left: 5px solid var(--primary);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.initial-complaint-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.initial-complaint-text {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.add-complaint-form {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.complaints-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+@media (max-width: 820px) {
+  .complaints-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.complaints-col-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+
+.complaints-col-title.active-title {
+  background: #fff3e6;
+  color: #b85319;
+}
+
+.complaints-col-title.resolved-title {
+  background: #e8f5e9;
+  color: #256c35;
+}
+
+.complaints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.complaint-item {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 9px;
+  padding: 12px 14px;
+}
+
+.complaint-item.resolved {
+  border-left-color: #2e7d32;
+  background: #fafdfb;
+}
+
+.complaint-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.complaint-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.complaint-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.complaint-resolved-tag {
+  display: inline-block;
+  margin-top: 6px;
+  background: #e8f5e9;
+  color: #256c35;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.complaint-actions {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.summary-visit-row {
+  cursor: pointer;
+}
+
+.summary-visit-row:hover td {
+  background: var(--surface-soft);
+}
+
+/* ================================
    A4 印刷専用スタイル
    ================================ */
 @media print {
