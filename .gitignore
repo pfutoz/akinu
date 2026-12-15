@@ -1,18 +1,8 @@
-# Python virtual environment & caches
+# Python caches & OS-specific virtual environment
+# (.venv は Windows/Mac 間で互換性がないため除外し、各OSの初回セットアップで自動生成します)
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-
-# Local clinic data (patient records, DB, audio/photos, backups, API keys)
-data/
-*.db
-*.sqlite
-*.sqlite3
-*.zip
-.env
-
-# OS files
 .DS_Store
 Thumbs.db
-Desktop.ini
