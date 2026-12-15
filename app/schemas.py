@@ -75,6 +75,30 @@ class AIAnalysisResult(BaseModel):
     therapist_notes: str = Field(default="", description="今後の注意点・申し送り・次回に向けたメモ")
 
 
+class AppointmentCreate(BaseModel):
+    patient_id: Optional[int] = None
+    patient_name: str = Field(..., min_length=1, max_length=100)
+    visit_date: str = Field(..., description="YYYY-MM-DD")
+    start_time: str = Field(..., description="HH:MM")
+    end_time: Optional[str] = None
+    duration_minutes: int = Field(default=60, ge=15, le=300)
+    menu: str = "整体コース（60分）"
+    memo: str = ""
+    status: str = "scheduled"
+
+
+class AppointmentUpdate(BaseModel):
+    patient_id: Optional[int] = None
+    patient_name: Optional[str] = None
+    visit_date: Optional[str] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    duration_minutes: Optional[int] = None
+    menu: Optional[str] = None
+    memo: Optional[str] = None
+    status: Optional[str] = None
+
+
 class SettingsUpdate(BaseModel):
     clinic_name: Optional[str] = None
     therapist_name: Optional[str] = None
@@ -84,3 +108,7 @@ class SettingsUpdate(BaseModel):
     gemini_model: Optional[str] = None
     openai_api_key: Optional[str] = None
     openai_model: Optional[str] = None
+    gcal_calendar_id: Optional[str] = None
+    gcal_default_duration_min: Optional[str] = None
+    gcal_embed_url: Optional[str] = None
+    gcal_auto_open_on_create: Optional[str] = None

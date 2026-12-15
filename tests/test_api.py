@@ -158,3 +158,53 @@ def test_backup_export_and_restore(client: TestClient):
     assert len(patients_after) == 1
     assert patients_after[0]["name"] == "バックアップ 確認"
 
+
+def test_visits_overview_appointments_and_master_db(client: TestClient):
+    # 患者と施術記録を作成
+    p = client.post("/api/patients", json={"name": "予約 テスト", "chief_complaint": "腰痛"}).json()
+    v = client.post(f"/api/patients/{p['id']}/visits", json={"visit_date": "2026-12-15", "raw_memo": "腰張り"}).json()
+
+    # 日別・患者別施術一覧 API
+    res_vo = client.get("/api/visits", params={"date_from": "2026-12-01", "date_to": "2026-12-31"})
+    assert res_vo.status_code == 200
+    items = res_vo.json()
+    assert len(items) == 1
+    assert items[0]["id"] == v["id"]
+    assert items[0]["patient_name"] == "予約 テスト"
+
+    # 予約管理（基本60分で end_time 自動計算 & GoogleカレンダーURL生成）
+    res_appt = client.post(
+        "/api/appointments",
+        json={
+            "patient_id": p["id"],
+            "patient_name": p["name"],
+            "visit_date": "2026-12-20",
+            "start_time": "14:00",
+            "duration_minutes": 60,
+            "menu": "整体コース（60分）",
+        },
+    )
+    assert res_appt.status_code == 201
+    appt = res_appt.json()
+    assert appt["end_time"] == "15:00"
+    assert "calendar.google.com/calendar/render" in appt["google_calendar_url"]
+    assert "20261220T140000%2F20261220T150000" in appt["google_calendar_url"]
+
+    # ICS ダウンロード確認
+    res_ics = client.get(f"/api/appointments/{appt['id']}/ics")
+    assert res_ics.status_code == 200
+    assert "BEGIN:VEVENT" in res_ics.text
+
+    # マスターメンテ（DB閲覧専用 & APIキーマスク確認）
+    client.put("/api/settings", json={"gemini_api_key": "AIza-secret-12345678"})
+    res_tables = client.get("/api/master/tables")
+    assert res_tables.status_code == 200
+    table_names = {t["table_name"] for t in res_tables.json()}
+    assert {"patients", "visits", "appointments", "app_settings"}.issubset(table_names)
+
+    res_settings_tbl = client.get("/api/master/tables/app_settings")
+    assert res_settings_tbl.status_code == 200
+    rows_by_key = {r["key"]: r["value"] for r in res_settings_tbl.json()["rows"]}
+    assert "secret" not in rows_by_key["gemini_api_key"]
+
+

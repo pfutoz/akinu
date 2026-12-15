@@ -37,9 +37,23 @@ AI が文字化・整理したカルテ項目を整体師の目で自由に手�
 手直し後の内容から患者さん向けのアドバイス表を自動作成します。シート上の文章は直接クリックして微調整でき、そのまま A4 印刷や LINE 用コピーが可能です。
 ![Step 3 最終アドバイス表](docs/screenshots/04_step3_advice.png)
 
-### 5. 設定・バックアップ画面（Gemini / ChatGPT 両対応）
-Google Gemini と ChatGPT（OpenAI）のどちらの API キーでも利用でき、データベースと音声・写真をまとめて ZIP バックアップ／復元できます。
+### 5. 施術一覧（日別・患者別）
+日付ごと・患者ごとに過去の施術記録を横断検索・絞り込みでき、クリックで該当カルテへすぐ移動できます。
+![施術一覧画面](docs/screenshots/06_visits_overview.png)
+
+### 6. 予約管理画面（Google カレンダー連携・基本 1 時間）
+基本施術時間 60 分（1時間）で自動計算し、ワンクリックで Google カレンダーへ登録・施術記録を開始できます。
+![予約管理画面](docs/screenshots/07_appointments.png)
+
+### 7. マスターメンテ画面（DB 閲覧専用）
+SQLite 内の各テーブルと登録データを読み取り専用で確認できます（API キーはマスク表示）。
+![マスターメンテ画面](docs/screenshots/08_master.png)
+
+### 8. 設定・バックアップ画面（3タブ分離・Gemini / ChatGPT / Google カレンダー）
+AI・院情報設定、Google カレンダー連携、バックアップ・復元をタブごとに整理して管理できます。
 ![設定・バックアップ画面](docs/screenshots/05_settings.png)
+
+> 詳細な全体設計書・変更履歴は [docs/SYSTEM_SPEC.md](docs/SYSTEM_SPEC.md) にまとめています。
 
 ---
 

@@ -55,6 +55,10 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "gemini_model": "gemini-2.5-flash",
     "openai_api_key": "",
     "openai_model": "gpt-4o-mini",
+    "gcal_calendar_id": "primary",
+    "gcal_default_duration_min": "60",
+    "gcal_embed_url": "",
+    "gcal_auto_open_on_create": "true",
 }
 
 
@@ -109,6 +113,22 @@ def init_db() -> None:
                 original_name TEXT DEFAULT '',
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (visit_id) REFERENCES visits(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS appointments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id INTEGER,
+                patient_name TEXT NOT NULL,
+                visit_date TEXT NOT NULL,
+                start_time TEXT NOT NULL,
+                end_time TEXT NOT NULL,
+                duration_minutes INTEGER NOT NULL DEFAULT 60,
+                menu TEXT DEFAULT '整体コース（60分）',
+                memo TEXT DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'scheduled',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE SET NULL
             );
 
             CREATE TABLE IF NOT EXISTS app_settings (

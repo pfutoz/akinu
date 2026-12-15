@@ -6,7 +6,14 @@
     currentVisits: [],
     currentVisit: null,
     editingPatientId: null,
+    editingApptId: null,
     currentStep: 1,
+    visitsOverviewMode: "date",
+    visitsOverviewData: [],
+    weekStartDate: null,
+    appointments: [],
+    masterTables: [],
+    selectedMasterTable: null,
     mediaRecorder: null,
     recordedChunks: [],
     recordInterval: null,
@@ -96,11 +103,25 @@
     $(`#${viewId}`).classList.remove("hidden");
 
     $$(".nav-item").forEach((n) => n.classList.remove("active"));
-    if (viewId === "view-settings") {
-      $("#nav-settings").classList.add("active");
-    } else {
-      $("#nav-patients").classList.add("active");
-    }
+    const navMap = {
+      "view-patients": "#nav-patients",
+      "view-patient-detail": "#nav-patients",
+      "view-visit-editor": "#nav-patients",
+      "view-visits-overview": "#nav-visits-overview",
+      "view-appointments": "#nav-appointments",
+      "view-master": "#nav-master",
+      "view-settings": "#nav-settings",
+    };
+    const activeSel = navMap[viewId] || "#nav-patients";
+    $(activeSel)?.classList.add("active");
+  }
+
+  function switchSettingsTab(tabKey) {
+    $$(".settings-tabs .tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.settingsTab === tabKey);
+    });
+    $$(".settings-tab-panel").forEach((p) => p.classList.add("hidden"));
+    $(`#settings-panel-${tabKey}`)?.classList.remove("hidden");
   }
 
   function setStep(step) {
@@ -121,11 +142,11 @@
     const s = await apiFetch("/api/settings");
     state.settings = s;
 
-    $("#sidebar-clinic-name").textContent = s.clinic_name || "整体院カルテ";
+    $("#sidebar-clinic-name").textContent = s.clinic_name || "AKINU整体院";
     const providerName = s.ai_provider === "openai" ? "ChatGPT" : "Gemini";
     const statusText = s.has_api_key
-      ? `✅ ${providerName} 接続済`
-      : `🧪 デモモード (${providerName}未設定)`;
+      ? `${providerName} 接続済`
+      : `デモモード (${providerName}未設定)`;
     $("#ai-status-text").textContent = statusText;
 
     // 設定フォーム反映
@@ -146,6 +167,47 @@
     $("#openai-key-status").textContent = s.has_openai_key
       ? `登録済 (${s.openai_key_masked})`
       : "未登録";
+
+    // Google カレンダー設定反映
+    $("#master-gcal-id").value = s.gcal_calendar_id || "primary";
+    $("#master-gcal-duration").value = s.gcal_default_duration_min || "60";
+    $("#master-gcal-embed-url").value = s.gcal_embed_url || "";
+    $("#master-gcal-auto-open").checked = (s.gcal_auto_open_on_create || "true") === "true";
+    renderGcalEmbed();
+  }
+
+  async function saveGcalSettings() {
+    const payload = {
+      gcal_calendar_id: $("#master-gcal-id").value.trim() || "primary",
+      gcal_default_duration_min: $("#master-gcal-duration").value || "60",
+      gcal_embed_url: $("#master-gcal-embed-url").value.trim(),
+      gcal_auto_open_on_create: $("#master-gcal-auto-open").checked ? "true" : "false",
+    };
+    await apiFetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    await loadSettings();
+    showToast("Google カレンダー設定を保存しました。");
+  }
+
+  function renderGcalEmbed() {
+    const url = (state.settings?.gcal_embed_url || "").trim();
+    const wrap = $("#gcal-embed-wrap");
+    const iframe = $("#gcal-embed-iframe");
+    const desc = $("#gcal-embed-desc");
+    if (!wrap || !iframe) return;
+    if (url) {
+      iframe.src = url;
+      wrap.classList.remove("hidden");
+      desc.textContent = "設定された Google カレンダーを表示しています。";
+    } else {
+      iframe.src = "";
+      wrap.classList.add("hidden");
+      desc.textContent =
+        "「設定・バックアップ」の「Googleカレンダー連携」タブで埋め込み URL を設定すると、ここにカレンダー本体が表示されます。";
+    }
   }
 
   async function saveSettings() {
@@ -797,6 +859,350 @@
   }
 
   // ============================
+  // 施術一覧（日別・患者別）
+  // ============================
+  async function loadVisitsOverview() {
+    const params = new URLSearchParams();
+    const q = $("#vo-search").value.trim();
+    const df = $("#vo-date-from").value;
+    const dt = $("#vo-date-to").value;
+    const st = $("#vo-status").value;
+    if (q) params.set("q", q);
+    if (df) params.set("date_from", df);
+    if (dt) params.set("date_to", dt);
+    if (st) params.set("status", st);
+
+    state.visitsOverviewData = await apiFetch(`/api/visits?${params.toString()}`);
+    renderVisitsOverview();
+  }
+
+  function renderVisitsOverview() {
+    const container = $("#visits-overview-container");
+    const rows = state.visitsOverviewData || [];
+    if (!rows.length) {
+      container.innerHTML = `<div class="empty-state">条件に一致する施術記録がありません。</div>`;
+      return;
+    }
+
+    const groups = new Map();
+    if (state.visitsOverviewMode === "date") {
+      for (const r of rows) {
+        const key = r.visit_date || "日付未設定";
+        if (!groups.has(key)) groups.set(key, { title: key, items: [] });
+        groups.get(key).items.push(r);
+      }
+    } else {
+      for (const r of rows) {
+        const key = String(r.patient_id);
+        const title = `${r.patient_name} 様（${r.patient_code || ""}）`;
+        if (!groups.has(key)) groups.set(key, { title, items: [] });
+        groups.get(key).items.push(r);
+      }
+    }
+
+    container.innerHTML = Array.from(groups.values())
+      .map((g) => {
+        const rowsHtml = g.items
+          .map((v) => {
+            const label = STATUS_LABELS[v.status] || v.status;
+            const col1 =
+              state.visitsOverviewMode === "date"
+                ? `<strong>${escapeHtml(v.patient_name)} 様</strong> <span style="color:var(--text-muted);font-size:12px;">(${escapeHtml(v.patient_code || "")})</span>`
+                : `<strong>${escapeHtml(v.visit_date)}</strong>`;
+            return `
+              <div class="group-row" data-open-visit="${v.id}">
+                <div>${col1}</div>
+                <div><span class="badge badge-status-${escapeHtml(v.status)}">${escapeHtml(label)}</span></div>
+                <div>${escapeHtml(v.symptoms || v.treatment || v.raw_memo || "（未記入）")}</div>
+                <div style="font-size:12px;color:var(--text-muted);text-align:right;">
+                  音声 ${v.audio_count || 0} / 写真 ${v.photo_count || 0}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+        return `
+          <div class="group-card">
+            <div class="group-header">
+              <span>${escapeHtml(g.title)}</span>
+              <span style="font-size:12px;">${g.items.length} 件</span>
+            </div>
+            <div class="group-rows">${rowsHtml}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    container.querySelectorAll("[data-open-visit]").forEach((el) => {
+      el.addEventListener("click", () => openVisitEditor(Number(el.dataset.openVisit)));
+    });
+  }
+
+  // ============================
+  // 予約管理（Googleカレンダー連携・基本1時間）
+  // ============================
+  function getMonday(d) {
+    const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const day = dt.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    dt.setDate(dt.getDate() + diff);
+    return dt;
+  }
+
+  function formatDateYMD(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addMinutesToTime(hhmm, minutes) {
+    if (!hhmm || !hhmm.includes(":")) return "11:00";
+    const [h, m] = hhmm.split(":").map(Number);
+    const total = h * 60 + m + Number(minutes || 60);
+    const eh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+    const em = String(total % 60).padStart(2, "0");
+    return `${eh}:${em}`;
+  }
+
+  async function loadAppointmentsWeek() {
+    if (!state.weekStartDate) state.weekStartDate = getMonday(new Date());
+    const start = new Date(state.weekStartDate);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 6);
+
+    const df = formatDateYMD(start);
+    const dt = formatDateYMD(end);
+    $("#week-range-label").textContent = `${df} 〜 ${dt}`;
+
+    state.appointments = await apiFetch(`/api/appointments?date_from=${df}&date_to=${dt}`);
+    renderWeekBoard(start);
+    renderGcalEmbed();
+  }
+
+  function renderWeekBoard(weekStart) {
+    const board = $("#week-board");
+    const dayNames = ["月", "火", "水", "木", "金", "土", "日"];
+    const todayStr = formatDateYMD(new Date());
+
+    const colsHtml = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(weekStart);
+      d.setDate(d.getDate() + i);
+      const ymd = formatDateYMD(d);
+      const isToday = ymd === todayStr;
+      const dayAppts = state.appointments.filter((a) => a.visit_date === ymd);
+
+      const cardsHtml = dayAppts.length
+        ? dayAppts
+            .map(
+              (a) => `
+            <div class="appt-card status-${escapeHtml(a.status)}">
+              <div class="appt-time">${escapeHtml(a.start_time)} - ${escapeHtml(a.end_time)} (${a.duration_minutes}分)</div>
+              <div class="appt-name">${escapeHtml(a.patient_name)} 様</div>
+              <div class="appt-menu">${escapeHtml(a.menu || "")}</div>
+              <div class="appt-actions">
+                <a class="appt-mini-btn primary" href="${escapeHtml(a.google_calendar_url)}" target="_blank" rel="noopener">Google登録</a>
+                ${
+                  a.patient_id
+                    ? `<button class="appt-mini-btn" data-start-visit="${a.id}">施術開始</button>`
+                    : ""
+                }
+                <button class="appt-mini-btn" data-edit-appt="${a.id}">編集</button>
+                <button class="appt-mini-btn" data-del-appt="${a.id}">削除</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")
+        : `<div class="hint-text" style="text-align:center;margin-top:20px;">予約なし</div>`;
+
+      colsHtml.push(`
+        <div class="day-column ${isToday ? "today" : ""}">
+          <div class="day-col-header">
+            <span>${d.getMonth() + 1}/${d.getDate()} (${dayNames[i]})</span>
+            <button class="appt-mini-btn" data-add-appt-date="${ymd}" title="この日に予約追加">＋</button>
+          </div>
+          <div class="day-col-body">${cardsHtml}</div>
+        </div>
+      `);
+    }
+
+    board.innerHTML = colsHtml.join("");
+
+    board.querySelectorAll("[data-add-appt-date]").forEach((btn) => {
+      btn.addEventListener("click", () => openApptModal(null, btn.dataset.addApptDate));
+    });
+    board.querySelectorAll("[data-edit-appt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const appt = state.appointments.find((a) => a.id === Number(btn.dataset.editAppt));
+        if (appt) openApptModal(appt);
+      });
+    });
+    board.querySelectorAll("[data-del-appt]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("この予約を削除しますか？")) return;
+        await apiFetch(`/api/appointments/${btn.dataset.delAppt}`, { method: "DELETE" });
+        showToast("予約を削除しました。");
+        await loadAppointmentsWeek();
+      });
+    });
+    board.querySelectorAll("[data-start-visit]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const appt = state.appointments.find((a) => a.id === Number(btn.dataset.startVisit));
+        if (!appt || !appt.patient_id) return;
+        await apiFetch(`/api/appointments/${appt.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "visited" }),
+        });
+        const visit = await apiFetch(`/api/patients/${appt.patient_id}/visits`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            visit_date: appt.visit_date,
+            raw_memo: appt.memo || "",
+          }),
+        });
+        showToast("来院済にして施術記録を開始しました。");
+        await openVisitEditor(visit.id);
+      });
+    });
+  }
+
+  async function openApptModal(appt = null, presetDate = "") {
+    if (!state.patients.length) await loadPatients();
+    const sel = $("#af-patient-select");
+    sel.innerHTML =
+      `<option value="">-- 新規／手入力 --</option>` +
+      state.patients
+        .map((p) => `<option value="${p.id}">${escapeHtml(p.patient_code)} ${escapeHtml(p.name)}</option>`)
+        .join("");
+
+    const defaultDur = Number(state.settings?.gcal_default_duration_min || 60);
+    state.editingApptId = appt ? appt.id : null;
+    $("#appt-modal-title").textContent = appt ? "予約を編集" : `新規予約（基本 ${defaultDur}分）`;
+
+    sel.value = appt?.patient_id ? String(appt.patient_id) : "";
+    $("#af-patient-name").value = appt?.patient_name || "";
+    $("#af-date").value = appt?.visit_date || presetDate || formatDateYMD(new Date());
+    $("#af-duration").value = String(appt?.duration_minutes || defaultDur);
+    $("#af-start").value = appt?.start_time || "10:00";
+    $("#af-end").value = appt?.end_time || addMinutesToTime($("#af-start").value, $("#af-duration").value);
+    $("#af-menu").value = appt?.menu || `整体コース（${defaultDur}分）`;
+    $("#af-status").value = appt?.status || "scheduled";
+    $("#af-memo").value = appt?.memo || "";
+    $("#af-open-gcal").checked = !appt && (state.settings?.gcal_auto_open_on_create || "true") === "true";
+    $("#af-gcal-open-wrap").classList.toggle("hidden", Boolean(appt));
+
+    $("#appt-modal").classList.remove("hidden");
+  }
+
+  function closeApptModal() {
+    $("#appt-modal").classList.add("hidden");
+  }
+
+  async function submitApptForm(e) {
+    e.preventDefault();
+    const pid = $("#af-patient-select").value;
+    const payload = {
+      patient_id: pid ? Number(pid) : null,
+      patient_name: $("#af-patient-name").value.trim(),
+      visit_date: $("#af-date").value,
+      start_time: $("#af-start").value,
+      end_time: $("#af-end").value,
+      duration_minutes: Number($("#af-duration").value || 60),
+      menu: $("#af-menu").value.trim(),
+      status: $("#af-status").value,
+      memo: $("#af-memo").value.trim(),
+    };
+    try {
+      let saved;
+      if (state.editingApptId) {
+        saved = await apiFetch(`/api/appointments/${state.editingApptId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        showToast("予約を更新しました。");
+      } else {
+        saved = await apiFetch("/api/appointments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        showToast("予約を登録しました。");
+        if ($("#af-open-gcal").checked && saved.google_calendar_url) {
+          window.open(saved.google_calendar_url, "_blank", "noopener");
+        }
+      }
+      closeApptModal();
+      await loadAppointmentsWeek();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  // ============================
+  // マスターメンテ（DB閲覧専用）
+  // ============================
+  async function loadMasterTables() {
+    state.masterTables = await apiFetch("/api/master/tables");
+    const list = $("#master-tables-list");
+    list.innerHTML = state.masterTables
+      .map(
+        (t) => `
+        <div class="master-table-card ${state.selectedMasterTable === t.table_name ? "active" : ""}" data-master-table="${escapeHtml(t.table_name)}">
+          <div class="master-table-name">${escapeHtml(t.table_name)}</div>
+          <div class="master-table-label">${escapeHtml(t.label)}</div>
+          <div class="master-table-count">${t.row_count} 件 / ${t.columns.length} カラム</div>
+        </div>
+      `
+      )
+      .join("");
+
+    list.querySelectorAll("[data-master-table]").forEach((card) => {
+      card.addEventListener("click", () => viewMasterTable(card.dataset.masterTable));
+    });
+
+    if (!state.selectedMasterTable && state.masterTables.length) {
+      await viewMasterTable(state.masterTables[0].table_name);
+    } else if (state.selectedMasterTable) {
+      await viewMasterTable(state.selectedMasterTable);
+    }
+  }
+
+  async function viewMasterTable(tableName) {
+    state.selectedMasterTable = tableName;
+    $$(".master-table-card").forEach((c) => {
+      c.classList.toggle("active", c.dataset.masterTable === tableName);
+    });
+    const data = await apiFetch(`/api/master/tables/${encodeURIComponent(tableName)}?limit=100`);
+    $("#master-viewer-title").textContent = `${data.table_name} — ${data.label}`;
+    $("#master-viewer-count").textContent = `最新 ${data.rows.length} 件を表示中（読み取り専用）`;
+
+    const thead = $("#master-data-table thead");
+    const tbody = $("#master-data-table tbody");
+    thead.innerHTML = `<tr>${data.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr>`;
+    if (!data.rows.length) {
+      tbody.innerHTML = `<tr><td colspan="${data.columns.length}" style="text-align:center;color:var(--text-muted);padding:20px;">データはまだありません</td></tr>`;
+    } else {
+      tbody.innerHTML = data.rows
+        .map(
+          (row) =>
+            `<tr>${data.columns
+              .map((col) => {
+                const v = row[col] === null || row[col] === undefined ? "" : String(row[col]);
+                return `<td title="${escapeHtml(v)}">${escapeHtml(v)}</td>`;
+              })
+              .join("")}</tr>`
+        )
+        .join("");
+    }
+    $("#master-table-viewer").classList.remove("hidden");
+  }
+
+  // ============================
   // イベントバインド
   // ============================
   function bindEvents() {
@@ -804,10 +1210,106 @@
       switchView("view-patients");
       await loadPatients($("#patient-search-input").value);
     });
+    $("#nav-visits-overview").addEventListener("click", async () => {
+      switchView("view-visits-overview");
+      await loadVisitsOverview();
+    });
+    $("#nav-appointments").addEventListener("click", async () => {
+      switchView("view-appointments");
+      await loadAppointmentsWeek();
+    });
+    $("#nav-master").addEventListener("click", async () => {
+      switchView("view-master");
+      await loadMasterTables();
+    });
     $("#nav-settings").addEventListener("click", async () => {
       await loadSettings();
       switchView("view-settings");
     });
+
+    // 設定タブ切替
+    $$(".settings-tabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchSettingsTab(btn.dataset.settingsTab));
+    });
+    $("#btn-goto-settings-gcal").addEventListener("click", async () => {
+      await loadSettings();
+      switchView("view-settings");
+      switchSettingsTab("gcal");
+    });
+    $("#btn-save-gcal-settings").addEventListener("click", saveGcalSettings);
+    $("#btn-gen-embed-url").addEventListener("click", () => {
+      const id = $("#master-gcal-id").value.trim();
+      if (!id || id === "primary") {
+        showToast("埋め込みURL自動生成には、GmailアドレスまたはカレンダーIDを入力してください。", true);
+        return;
+      }
+      $("#master-gcal-embed-url").value = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(id)}&ctz=Asia%2FTokyo&mode=WEEK`;
+      showToast("埋め込みURLを生成しました。「保存」を押して反映してください。");
+    });
+
+    // 施術一覧（日別・患者別）
+    $("#btn-mode-by-date").addEventListener("click", () => {
+      state.visitsOverviewMode = "date";
+      $("#btn-mode-by-date").classList.add("active");
+      $("#btn-mode-by-patient").classList.remove("active");
+      renderVisitsOverview();
+    });
+    $("#btn-mode-by-patient").addEventListener("click", () => {
+      state.visitsOverviewMode = "patient";
+      $("#btn-mode-by-patient").classList.add("active");
+      $("#btn-mode-by-date").classList.remove("active");
+      renderVisitsOverview();
+    });
+    ["#vo-search", "#vo-date-from", "#vo-date-to", "#vo-status"].forEach((sel) => {
+      $(sel).addEventListener("input", loadVisitsOverview);
+      $(sel).addEventListener("change", loadVisitsOverview);
+    });
+    $("#btn-vo-reset").addEventListener("click", () => {
+      $("#vo-search").value = "";
+      $("#vo-date-from").value = "";
+      $("#vo-date-to").value = "";
+      $("#vo-status").value = "";
+      loadVisitsOverview();
+    });
+
+    // 予約管理
+    $("#btn-open-new-appt").addEventListener("click", () => openApptModal(null));
+    $("#btn-close-appt-modal").addEventListener("click", closeApptModal);
+    $("#btn-cancel-appt-modal").addEventListener("click", closeApptModal);
+    $("#appt-form").addEventListener("submit", submitApptForm);
+    $("#btn-open-gcal-direct").addEventListener("click", () => {
+      window.open("https://calendar.google.com/", "_blank", "noopener");
+    });
+    $("#btn-week-prev").addEventListener("click", () => {
+      state.weekStartDate.setDate(state.weekStartDate.getDate() - 7);
+      loadAppointmentsWeek();
+    });
+    $("#btn-week-today").addEventListener("click", () => {
+      state.weekStartDate = getMonday(new Date());
+      loadAppointmentsWeek();
+    });
+    $("#btn-week-next").addEventListener("click", () => {
+      state.weekStartDate.setDate(state.weekStartDate.getDate() + 7);
+      loadAppointmentsWeek();
+    });
+    $("#af-patient-select").addEventListener("change", (e) => {
+      const p = state.patients.find((x) => String(x.id) === e.target.value);
+      if (p) $("#af-patient-name").value = p.name;
+    });
+    const syncEndTime = () => {
+      $("#af-end").value = addMinutesToTime($("#af-start").value, $("#af-duration").value);
+    };
+    $("#af-start").addEventListener("change", syncEndTime);
+    $("#af-duration").addEventListener("change", () => {
+      syncEndTime();
+      const m = $("#af-duration").value;
+      if ($("#af-menu").value.startsWith("整体コース")) {
+        $("#af-menu").value = `整体コース（${m}分）`;
+      }
+    });
+
+    // マスターメンテ
+    $("#btn-refresh-master-db").addEventListener("click", loadMasterTables);
 
     $("#patient-search-input").addEventListener("input", (e) => loadPatients(e.target.value));
     $("#btn-open-new-patient").addEventListener("click", () => openPatientModal(null));

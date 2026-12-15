@@ -7,11 +7,38 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <!-- 洗練された統一 SVG アイコンスプライト -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
+    <symbol id="ico-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+    <symbol id="ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="ico-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+    <symbol id="ico-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="ico-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+    <symbol id="ico-sliders" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+    <symbol id="ico-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="ico-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="ico-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol>
+    <symbol id="ico-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+    <symbol id="ico-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="ico-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+    <symbol id="ico-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></symbol>
+    <symbol id="ico-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="ico-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="ico-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+    <symbol id="ico-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+    <symbol id="ico-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol>
+    <symbol id="ico-hard-drive" viewBox="0 0 24 24"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></symbol>
+    <symbol id="ico-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  </svg>
+
   <div class="app-shell">
     <!-- 左サイドバー（印刷時は非表示） -->
     <aside class="sidebar no-print">
       <div class="brand">
-        <div class="brand-icon">🌿</div>
+        <div class="brand-icon"><svg class="ico ico-lg"><use href="#ico-leaf"></use></svg></div>
         <div>
           <div id="sidebar-clinic-name" class="brand-title">AKINU整体院</div>
           <div class="brand-sub">AIカルテ＆アドバイス</div>
@@ -20,10 +47,19 @@
 
       <nav class="nav-menu">
         <button class="nav-item active" data-nav="patients" id="nav-patients">
-          <span>👥</span> 患者一覧・検索
+          <svg class="ico"><use href="#ico-users"></use></svg> 患者一覧・検索
+        </button>
+        <button class="nav-item" data-nav="visits-overview" id="nav-visits-overview">
+          <svg class="ico"><use href="#ico-clipboard"></use></svg> 施術一覧（日別・患者別）
+        </button>
+        <button class="nav-item" data-nav="appointments" id="nav-appointments">
+          <svg class="ico"><use href="#ico-calendar"></use></svg> 予約管理
+        </button>
+        <button class="nav-item" data-nav="master" id="nav-master">
+          <svg class="ico"><use href="#ico-database"></use></svg> マスターメンテ
         </button>
         <button class="nav-item" data-nav="settings" id="nav-settings">
-          <span>⚙️</span> 設定・バックアップ
+          <svg class="ico"><use href="#ico-sliders"></use></svg> 設定・バックアップ
         </button>
       </nav>
 
@@ -33,7 +69,7 @@
           <div class="ai-status-value" id="ai-status-text">確認中...</div>
         </div>
         <p class="privacy-note">
-          🔒 患者の氏名・電話番号はAIへ送信しません
+          <svg class="ico ico-sm"><use href="#ico-lock"></use></svg> 患者の氏名・電話番号はAIへ送信しません
         </p>
       </div>
     </aside>
@@ -58,12 +94,13 @@
           </div>
         </header>
 
-        <div class="search-bar-wrap no-print">
+        <div class="search-bar-wrap search-input-wrap no-print">
+          <svg class="ico search-ico"><use href="#ico-search"></use></svg>
           <input
             type="search"
             id="patient-search-input"
             class="search-input"
-            placeholder="🔍 患者番号・氏名・フリガナ・主訴で検索..."
+            placeholder="患者番号・氏名・フリガナ・主訴で検索..."
           />
         </div>
 
@@ -101,7 +138,7 @@
               <div class="info-text" id="detail-medical-history">-</div>
             </div>
             <div class="info-block info-warn">
-              <div class="info-label">⚠️ 注意事項</div>
+              <div class="info-label"><svg class="ico ico-sm"><use href="#ico-alert"></use></svg> 注意事項</div>
               <div class="info-text" id="detail-precautions">-</div>
             </div>
           </div>
@@ -110,7 +147,7 @@
         <div class="section-header-row no-print">
           <h2>施術履歴（新しい順）</h2>
           <button class="btn btn-primary btn-lg" id="btn-new-visit">
-            🎙️ ＋ 新しい施術を記録する（音声・写真・AI）
+            <svg class="ico"><use href="#ico-mic"></use></svg> ＋ 新しい施術を記録する（音声・写真・AI）
           </button>
         </div>
 
@@ -161,12 +198,12 @@
           <div class="media-two-col">
             <!-- 音声ブロック -->
             <div class="media-box">
-              <h3>🎙️ 音声記録</h3>
+              <h3><svg class="ico"><use href="#ico-mic"></use></svg> 音声記録</h3>
               <div class="recorder-controls">
                 <button class="btn btn-record" id="btn-record-toggle">● マイク録音を開始</button>
                 <span id="record-timer" class="record-timer hidden">00:00</span>
                 <label class="btn btn-secondary file-btn">
-                  📁 音声ファイルを選択
+                  <svg class="ico"><use href="#ico-upload"></use></svg> 音声ファイルを選択
                   <input type="file" id="audio-file-input" accept="audio/*" multiple hidden />
                 </label>
               </div>
@@ -176,7 +213,7 @@
 
             <!-- 写真ブロック -->
             <div class="media-box">
-              <h3>📷 写真（姿勢・患部・施術前後）</h3>
+              <h3><svg class="ico"><use href="#ico-camera"></use></svg> 写真（姿勢・患部・施術前後）</h3>
               <div class="photo-controls">
                 <select id="photo-tag-select" class="select-sm">
                   <option value="posture_front">姿勢（正面）</option>
@@ -187,10 +224,10 @@
                   <option value="other">その他</option>
                 </select>
                 <label class="btn btn-secondary file-btn">
-                  🖼️ 写真を選択
+                  <svg class="ico"><use href="#ico-image"></use></svg> 写真を選択
                   <input type="file" id="photo-file-input" accept="image/*" multiple hidden />
                 </label>
-                <button class="btn btn-secondary" id="btn-open-camera">📸 カメラ撮影</button>
+                <button class="btn btn-secondary" id="btn-open-camera"><svg class="ico"><use href="#ico-camera"></use></svg> カメラ撮影</button>
               </div>
               <div id="photo-dropzone" class="dropzone">
                 ここに写真ファイルをドラッグ＆ドロップしても追加できます
@@ -211,7 +248,7 @@
           <div class="step-actions">
             <button class="btn btn-secondary" id="btn-save-step1">メモのみ一時保存</button>
             <button class="btn btn-primary btn-lg" id="btn-run-ai-analyze">
-              ✨ AIに現状を整理してもらう（文字化・画面出力）
+              <svg class="ico"><use href="#ico-sparkles"></use></svg> AIに現状を整理してもらう（文字化・画面出力）
             </button>
           </div>
         </div>
@@ -231,7 +268,7 @@
           <div id="ai-analyze-banner" class="info-banner hidden"></div>
 
           <div class="form-group">
-            <label for="edit-transcript">🎙️ 音声の文字起こし結果（編集可）</label>
+            <label for="edit-transcript"><svg class="ico ico-sm"><use href="#ico-mic"></use></svg> 音声の文字起こし結果（編集可）</label>
             <textarea id="edit-transcript" rows="3" placeholder="音声の文字起こしがここに表示されます"></textarea>
           </div>
 
@@ -265,7 +302,7 @@
           <div class="step-actions">
             <button class="btn btn-secondary" id="btn-save-step2">手直し内容をカルテ保存</button>
             <button class="btn btn-accent btn-lg" id="btn-run-ai-advice">
-              📄 手直しした内容で「最終アドバイス表」をAI作成 →
+              <svg class="ico"><use href="#ico-file-text"></use></svg> 手直しした内容で「最終アドバイス表」をAI作成 →
             </button>
           </div>
         </div>
@@ -284,8 +321,8 @@
               </label>
               <button class="btn btn-secondary" id="btn-goto-step2">← 手直しに戻る</button>
               <button class="btn btn-secondary" id="btn-save-advice-edits">微調整を保存</button>
-              <button class="btn btn-secondary" id="btn-copy-advice">📋 LINE・メール用にコピー</button>
-              <button class="btn btn-primary btn-lg" id="btn-print-advice">🖨️ A4印刷 / PDF保存</button>
+              <button class="btn btn-secondary" id="btn-copy-advice"><svg class="ico"><use href="#ico-copy"></use></svg> LINE・メール用にコピー</button>
+              <button class="btn btn-primary btn-lg" id="btn-print-advice"><svg class="ico"><use href="#ico-printer"></use></svg> A4印刷 / PDF保存</button>
             </div>
           </div>
 
@@ -315,7 +352,7 @@
             </section>
 
             <section class="sheet-section" id="sheet-photos-section">
-              <h3>📷 お身体・姿勢の記録写真</h3>
+              <h3><svg class="ico ico-sm"><use href="#ico-camera"></use></svg> お身体・姿勢の記録写真</h3>
               <div id="sheet-photos-grid" class="sheet-photos-grid"></div>
             </section>
 
@@ -344,20 +381,135 @@
       </section>
 
       <!-- ==============================
-           4. 設定・バックアップ画面
+           4. 施術一覧（日別・患者別）画面
+           ============================== -->
+      <section id="view-visits-overview" class="view hidden no-print">
+        <header class="page-header">
+          <div>
+            <h1>施術一覧（日別・患者別）</h1>
+            <p class="subtitle">日付ごと・患者ごとに過去の施術記録を横断して確認できます</p>
+          </div>
+          <div class="tab-group">
+            <button class="tab-btn active" id="btn-mode-by-date" data-mode="date"><svg class="ico"><use href="#ico-calendar"></use></svg> 日別一覧</button>
+            <button class="tab-btn" id="btn-mode-by-patient" data-mode="patient"><svg class="ico"><use href="#ico-user"></use></svg> 患者別一覧</button>
+          </div>
+        </header>
+
+        <div class="card filter-bar">
+          <input type="search" id="vo-search" placeholder="患者名・症状・施術内容で絞り込み..." />
+          <label class="inline-date-label">期間: <input type="date" id="vo-date-from" class="input-sm" /></label>
+          <span>〜</span>
+          <input type="date" id="vo-date-to" class="input-sm" />
+          <select id="vo-status" class="select-sm">
+            <option value="">すべてのステータス</option>
+            <option value="draft">下書き</option>
+            <option value="analyzed">AI整理済</option>
+            <option value="edited">手直し済</option>
+            <option value="completed">アドバイス完成</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="btn-vo-reset">クリア</button>
+        </div>
+
+        <div id="visits-overview-container"></div>
+      </section>
+
+      <!-- ==============================
+           5. 予約管理画面（Googleカレンダー連携・基本1時間）
+           ============================== -->
+      <section id="view-appointments" class="view hidden no-print">
+        <header class="page-header">
+          <div>
+            <h1>予約管理（Googleカレンダー連携）</h1>
+            <p class="subtitle">基本施術時間は 1時間（60分）で自動設定されます。ワンクリックで Google カレンダーへ登録できます</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-open-gcal-direct"><svg class="ico"><use href="#ico-calendar"></use></svg> Googleカレンダーを開く</button>
+            <button class="btn btn-primary" id="btn-open-new-appt">＋ 新規予約（1時間枠）</button>
+          </div>
+        </header>
+
+        <div class="card week-nav-bar">
+          <div class="header-actions">
+            <button class="btn btn-secondary btn-sm" id="btn-week-prev">← 前の週</button>
+            <button class="btn btn-secondary btn-sm" id="btn-week-today">今週</button>
+            <button class="btn btn-secondary btn-sm" id="btn-week-next">次の週 →</button>
+          </div>
+          <div id="week-range-label" class="week-range-label"></div>
+        </div>
+
+        <div id="week-board" class="week-board"></div>
+
+        <div class="card mt-16" id="gcal-embed-card">
+          <div class="panel-header-flex">
+            <div>
+              <h2><svg class="ico"><use href="#ico-calendar"></use></svg> Googleカレンダー表示</h2>
+              <p class="panel-desc" id="gcal-embed-desc">
+                「設定・バックアップ」の「Googleカレンダー連携」タブで埋め込み URL を設定すると、ここにカレンダー本体が表示されます。
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-goto-settings-gcal">Googleカレンダー設定へ →</button>
+          </div>
+          <div id="gcal-embed-wrap" class="hidden">
+            <iframe id="gcal-embed-iframe" class="gcal-iframe" frameborder="0" scrolling="no"></iframe>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================
+           6. マスターメンテ画面（DB閲覧専用）
+           ============================== -->
+      <section id="view-master" class="view hidden no-print">
+        <header class="page-header">
+          <div>
+            <h1>マスターメンテ</h1>
+            <p class="subtitle">SQLite データベースの各テーブルと登録データを閲覧確認できます（読み取り専用）</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btn-refresh-master-db"><svg class="ico ico-sm"><use href="#ico-refresh"></use></svg> 最新に更新</button>
+        </header>
+
+        <!-- DB マスター閲覧（見るだけ） -->
+        <div class="card">
+          <h2><svg class="ico"><use href="#ico-database"></use></svg> DB マスター管理 <span class="badge badge-code">閲覧専用</span></h2>
+          <p class="panel-desc">テーブルをクリックすると登録データ一覧が表示されます（誤操作防止のため現在は閲覧のみ、APIキーはマスク表示）。</p>
+
+          <div id="master-tables-list" class="master-tables-grid"></div>
+
+          <div id="master-table-viewer" class="master-viewer hidden">
+            <div class="master-viewer-header">
+              <strong id="master-viewer-title">テーブル名</strong>
+              <span id="master-viewer-count" class="hint-text"></span>
+            </div>
+            <div class="table-scroll-wrap">
+              <table class="data-table" id="master-data-table">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================
+           7. 設定・バックアップ画面（3タブ構成）
            ============================== -->
       <section id="view-settings" class="view hidden no-print">
         <header class="page-header">
           <div>
             <h1>設定・バックアップ</h1>
-            <p class="subtitle">Gemini / ChatGPT の API キー設定、院情報、データのバックアップと復元を行えます</p>
+            <p class="subtitle">AI設定・院情報、Googleカレンダー連携、データのバックアップと復元をタブごとに管理できます</p>
           </div>
         </header>
 
-        <div class="settings-grid">
-          <!-- AI設定カード -->
+        <div class="settings-tabs">
+          <button class="tab-btn active" data-settings-tab="ai" id="stab-ai"><svg class="ico"><use href="#ico-cpu"></use></svg> AI・院情報設定</button>
+          <button class="tab-btn" data-settings-tab="gcal" id="stab-gcal"><svg class="ico"><use href="#ico-calendar"></use></svg> Googleカレンダー連携</button>
+          <button class="tab-btn" data-settings-tab="backup" id="stab-backup"><svg class="ico"><use href="#ico-hard-drive"></use></svg> バックアップ・復元</button>
+        </div>
+
+        <!-- タブ1: AI・院情報設定 -->
+        <div id="settings-panel-ai" class="settings-tab-panel">
           <div class="card">
-            <h2>🤖 AI設定（Gemini / ChatGPT 両対応）</h2>
+            <h2><svg class="ico"><use href="#ico-cpu"></use></svg> AI設定（Gemini / ChatGPT 両対応）</h2>
             <p class="panel-desc">
               使用する AI を選択し、対応する API キーを登録してください。API キー未設定時はデモモードで動作します。
             </p>
@@ -376,74 +528,126 @@
               </div>
             </div>
 
-            <div class="provider-box" id="box-gemini-settings">
-              <h3>Google Gemini 設定</h3>
-              <div class="form-group">
-                <label for="setting-gemini-key">Gemini API キー <span id="gemini-key-status" class="key-badge"></span></label>
-                <input type="password" id="setting-gemini-key" placeholder="AIza...（変更する場合のみ入力）" autocomplete="off" />
-                <div class="inline-actions">
-                  <button type="button" class="btn-link danger" id="btn-clear-gemini-key">Gemini キーを削除</button>
+            <div class="form-grid-2">
+              <div class="provider-box" id="box-gemini-settings">
+                <h3>Google Gemini 設定</h3>
+                <div class="form-group">
+                  <label for="setting-gemini-key">Gemini API キー <span id="gemini-key-status" class="key-badge"></span></label>
+                  <input type="password" id="setting-gemini-key" placeholder="AIza...（変更する場合のみ入力）" autocomplete="off" />
+                  <div class="inline-actions">
+                    <button type="button" class="btn-link danger" id="btn-clear-gemini-key">Gemini キーを削除</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="setting-gemini-model">使用モデル</label>
+                  <select id="setting-gemini-model">
+                    <option value="gemini-2.5-flash">gemini-2.5-flash（おすすめ・高速＆高精度）</option>
+                    <option value="gemini-2.5-pro">gemini-2.5-pro（より詳細な分析向け）</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  </select>
                 </div>
               </div>
-              <div class="form-group">
-                <label for="setting-gemini-model">使用モデル</label>
-                <select id="setting-gemini-model">
-                  <option value="gemini-2.5-flash">gemini-2.5-flash（おすすめ・高速＆高精度）</option>
-                  <option value="gemini-2.5-pro">gemini-2.5-pro（より詳細な分析向け）</option>
-                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-                </select>
-              </div>
-            </div>
 
-            <div class="provider-box" id="box-openai-settings">
-              <h3>ChatGPT (OpenAI) 設定</h3>
-              <div class="form-group">
-                <label for="setting-openai-key">OpenAI API キー <span id="openai-key-status" class="key-badge"></span></label>
-                <input type="password" id="setting-openai-key" placeholder="sk-...（変更する場合のみ入力）" autocomplete="off" />
-                <div class="inline-actions">
-                  <button type="button" class="btn-link danger" id="btn-clear-openai-key">OpenAI キーを削除</button>
+              <div class="provider-box" id="box-openai-settings">
+                <h3>ChatGPT (OpenAI) 設定</h3>
+                <div class="form-group">
+                  <label for="setting-openai-key">OpenAI API キー <span id="openai-key-status" class="key-badge"></span></label>
+                  <input type="password" id="setting-openai-key" placeholder="sk-...（変更する場合のみ入力）" autocomplete="off" />
+                  <div class="inline-actions">
+                    <button type="button" class="btn-link danger" id="btn-clear-openai-key">OpenAI キーを削除</button>
+                  </div>
                 </div>
-              </div>
-              <div class="form-group">
-                <label for="setting-openai-model">使用モデル</label>
-                <select id="setting-openai-model">
-                  <option value="gpt-4o-mini">gpt-4o-mini（おすすめ・低コスト＆高速）</option>
-                  <option value="gpt-4o">gpt-4o（高精度）</option>
-                  <option value="gpt-4.1-mini">gpt-4.1-mini</option>
-                </select>
+                <div class="form-group">
+                  <label for="setting-openai-model">使用モデル</label>
+                  <select id="setting-openai-model">
+                    <option value="gpt-4o-mini">gpt-4o-mini（おすすめ・低コスト＆高速）</option>
+                    <option value="gpt-4o">gpt-4o（高精度）</option>
+                    <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                  </select>
+                </div>
               </div>
             </div>
 
             <hr class="divider" />
 
-            <h3>🏥 院情報（アドバイス表に印字されます）</h3>
-            <div class="form-group">
-              <label for="setting-clinic-name">整体院名</label>
-              <input type="text" id="setting-clinic-name" placeholder="例：AKINU整体院" />
-            </div>
-            <div class="form-group">
-              <label for="setting-therapist-name">担当施術者名</label>
-              <input type="text" id="setting-therapist-name" placeholder="例：院長 田中 太郎" />
+            <h3><svg class="ico"><use href="#ico-building"></use></svg> 院情報（アドバイス表に印字されます）</h3>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="setting-clinic-name">整体院名</label>
+                <input type="text" id="setting-clinic-name" placeholder="例：AKINU整体院" />
+              </div>
+              <div class="form-group">
+                <label for="setting-therapist-name">担当施術者名</label>
+                <input type="text" id="setting-therapist-name" placeholder="例：院長 田中 太郎" />
+              </div>
             </div>
             <div class="form-group">
               <label for="setting-clinic-contact">連絡先・営業時間など</label>
               <input type="text" id="setting-clinic-contact" placeholder="例：TEL 03-1234-5678 / 受付 9:00〜20:00" />
             </div>
 
-            <button class="btn btn-primary" id="btn-save-settings">設定を保存する</button>
+            <button class="btn btn-primary" id="btn-save-settings">AI・院情報設定を保存する</button>
           </div>
+        </div>
 
-          <!-- バックアップカード -->
+        <!-- タブ2: Google カレンダー連携設定 -->
+        <div id="settings-panel-gcal" class="settings-tab-panel hidden">
           <div class="card">
-            <h2>💾 データバックアップと復元</h2>
+            <h2><svg class="ico"><use href="#ico-calendar"></use></svg> Google カレンダー連携設定</h2>
             <p class="panel-desc">
-              データベース（患者情報・カルテ）とすべての音声・写真ファイルを1つの ZIP ファイルにまとめます。Windows と Mac の間でのデータ移行にも使えます。
+              予約管理で使う基本施術時間（標準 1時間＝60分）と、Google カレンダーの連携先を設定します。
+            </p>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="master-gcal-id">Google カレンダー ID</label>
+                <input type="text" id="master-gcal-id" placeholder="primary または xxx@group.calendar.google.com" />
+                <p class="hint-text">個人のメインカレンダーは <code>primary</code>、専用カレンダーは Google カレンダー設定の「カレンダーID」を入力してください。</p>
+              </div>
+              <div class="form-group">
+                <label for="master-gcal-duration">基本施術時間（分）</label>
+                <select id="master-gcal-duration">
+                  <option value="60">60分（1時間・標準）</option>
+                  <option value="30">30分</option>
+                  <option value="45">45分</option>
+                  <option value="90">90分（1時間30分）</option>
+                  <option value="120">120分（2時間）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="master-gcal-auto-open" checked />
+                新規予約を保存した直後に、Google カレンダーの予定登録画面を自動で開く
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="master-gcal-embed-url">Google カレンダー埋め込み URL（任意・予約画面に表示）</label>
+              <div class="restore-row">
+                <input type="text" id="master-gcal-embed-url" placeholder="https://calendar.google.com/calendar/embed?src=..." style="flex:1;" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-gen-embed-url">カレンダーIDから自動生成</button>
+              </div>
+              <p class="hint-text">Google カレンダーの「設定と共有」→「カレンダーの統合」にある埋め込み URL を貼ると、予約管理画面にカレンダーを表示できます。</p>
+            </div>
+
+            <button class="btn btn-primary" id="btn-save-gcal-settings">Google カレンダー設定を保存</button>
+          </div>
+        </div>
+
+        <!-- タブ3: バックアップ・復元 -->
+        <div id="settings-panel-backup" class="settings-tab-panel hidden">
+          <div class="card">
+            <h2><svg class="ico"><use href="#ico-hard-drive"></use></svg> データバックアップと復元</h2>
+            <p class="panel-desc">
+              データベース（患者情報・カルテ・予約）とすべての音声・写真ファイルを1つの ZIP ファイルにまとめます。Windows と Mac の間でのデータ移行にも使えます。
             </p>
 
             <div class="backup-section">
               <h3>バックアップを作成</h3>
               <p class="hint-text">USBメモリや暗号化ストレージ等へ定期的に保存することをおすすめします。</p>
-              <button class="btn btn-primary" id="btn-export-backup">⬇️ 今すぐバックアップをダウンロード (ZIP)</button>
+              <button class="btn btn-primary" id="btn-export-backup"><svg class="ico"><use href="#ico-download"></use></svg> 今すぐバックアップをダウンロード (ZIP)</button>
             </div>
 
             <hr class="divider" />
@@ -451,7 +655,7 @@
             <div class="backup-section">
               <h3>バックアップから復元</h3>
               <p class="hint-text warning-text">
-                ⚠️ 復元すると現在のデータはバックアップの内容で上書きされます（復元前に現在のデータは自動退避されます）。
+                <svg class="ico ico-sm"><use href="#ico-alert"></use></svg> 復元すると現在のデータはバックアップの内容で上書きされます（復元前に現在のデータは自動退避されます）。
               </p>
               <div class="restore-row">
                 <input type="file" id="backup-file-input" accept=".zip" />
@@ -528,12 +732,87 @@
     </div>
   </div>
 
+  <!-- 予約登録・編集モーダル -->
+  <div id="appt-modal" class="modal hidden no-print">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="appt-modal-title">新規予約（基本 1時間）</h2>
+        <button class="btn-close" id="btn-close-appt-modal">✕</button>
+      </div>
+      <form id="appt-form">
+        <div class="form-group">
+          <label for="af-patient-select">登録済み患者から選択（任意）</label>
+          <select id="af-patient-select">
+            <option value="">-- 新規／手入力 --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="af-patient-name">お名前 <span class="req">*</span></label>
+          <input type="text" id="af-patient-name" required placeholder="例: 山田 花子" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="af-date">予約日 <span class="req">*</span></label>
+            <input type="date" id="af-date" required />
+          </div>
+          <div class="form-group">
+            <label for="af-duration">施術時間（基本 1時間）</label>
+            <select id="af-duration">
+              <option value="60">60分（1時間）</option>
+              <option value="30">30分</option>
+              <option value="45">45分</option>
+              <option value="90">90分（1.5時間）</option>
+              <option value="120">120分（2時間）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="af-start">開始時刻 <span class="req">*</span></label>
+            <input type="time" id="af-start" required value="10:00" />
+          </div>
+          <div class="form-group">
+            <label for="af-end">終了時刻（自動計算）</label>
+            <input type="time" id="af-end" value="11:00" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="af-menu">施術メニュー</label>
+            <input type="text" id="af-menu" value="整体コース（60分）" />
+          </div>
+          <div class="form-group">
+            <label for="af-status">ステータス</label>
+            <select id="af-status">
+              <option value="scheduled">予約済</option>
+              <option value="visited">来院済</option>
+              <option value="cancelled">キャンセル</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="af-memo">予約メモ</label>
+          <textarea id="af-memo" rows="2" placeholder="例：右肩の張りケア希望"></textarea>
+        </div>
+        <div class="form-group" id="af-gcal-open-wrap">
+          <label class="checkbox-label">
+            <input type="checkbox" id="af-open-gcal" checked />
+            保存後に Google カレンダーの予定作成画面を開く
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-appt-modal">キャンセル</button>
+          <button type="submit" class="btn btn-primary">予約を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Webカメラ撮影モーダル -->
   <div id="camera-modal" class="modal hidden no-print">
     <div class="modal-backdrop"></div>
     <div class="modal-dialog card">
       <div class="modal-header">
-        <h2>📸 カメラで撮影</h2>
+        <h2><svg class="ico"><use href="#ico-camera"></use></svg> カメラで撮影</h2>
         <button class="btn-close" id="btn-close-camera-modal">✕</button>
       </div>
       <div class="camera-preview-wrap">
@@ -542,7 +821,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" id="btn-cancel-camera">閉じる</button>
-        <button type="button" class="btn btn-primary" id="btn-capture-photo">📸 シャッターを切る</button>
+        <button type="button" class="btn btn-primary" id="btn-capture-photo"><svg class="ico"><use href="#ico-camera"></use></svg> シャッターを切る</button>
       </div>
     </div>
   </div>

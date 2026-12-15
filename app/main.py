@@ -4,9 +4,10 @@ import json
 import mimetypes
 import uuid
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -25,7 +26,16 @@ from .database import (
     now_iso,
     seed_sample_data,
 )
-from .schemas import AdviceSheetData, PatientCreate, PatientUpdate, SettingsUpdate, VisitCreate, VisitUpdate
+from .schemas import (
+    AdviceSheetData,
+    AppointmentCreate,
+    AppointmentUpdate,
+    PatientCreate,
+    PatientUpdate,
+    SettingsUpdate,
+    VisitCreate,
+    VisitUpdate,
+)
 
 STATIC_DIR = BASE_DIR / "static"
 
@@ -613,6 +623,355 @@ def run_ai_advice(visit_id: int, payload: Optional[VisitUpdate] = None):
 
 
 # =========================
+# 施術一覧（日別・患者別）API
+# =========================
+@app.get("/api/visits")
+def list_all_visits(
+    date_from: str = Query(default="", description="開始日 YYYY-MM-DD"),
+    date_to: str = Query(default="", description="終了日 YYYY-MM-DD"),
+    patient_id: Optional[int] = Query(default=None, description="患者ID絞り込み"),
+    status: str = Query(default="", description="ステータス絞り込み"),
+    q: str = Query(default="", description="キーワード検索"),
+):
+    conditions: list[str] = []
+    params: list[Any] = []
+
+    if date_from.strip():
+        conditions.append("v.visit_date >= ?")
+        params.append(date_from.strip())
+    if date_to.strip():
+        conditions.append("v.visit_date <= ?")
+        params.append(date_to.strip())
+    if patient_id is not None:
+        conditions.append("v.patient_id = ?")
+        params.append(patient_id)
+    if status.strip():
+        conditions.append("v.status = ?")
+        params.append(status.strip())
+    if q.strip():
+        kw = f"%{q.strip()}%"
+        conditions.append(
+            "(p.name LIKE ? OR p.kana LIKE ? OR p.patient_code LIKE ? OR v.symptoms LIKE ? OR v.treatment LIKE ?)"
+        )
+        params.extend([kw, kw, kw, kw, kw])
+
+    where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    with get_connection() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT
+                v.*,
+                p.name AS patient_name,
+                p.kana AS patient_kana,
+                p.patient_code AS patient_code,
+                (SELECT COUNT(*) FROM visit_media m WHERE m.visit_id = v.id AND m.media_type = 'audio') AS audio_count,
+                (SELECT COUNT(*) FROM visit_media m WHERE m.visit_id = v.id AND m.media_type = 'photo') AS photo_count
+            FROM visits v
+            INNER JOIN patients p ON p.id = v.patient_id
+            {where_sql}
+            ORDER BY v.visit_date DESC, v.id DESC
+            """,
+            params,
+        ).fetchall()
+
+    return [_row_to_visit_dict(r) for r in rows]
+
+
+# =========================
+# 予約管理 & Googleカレンダー連携 API
+# =========================
+def _calc_end_time(visit_date: str, start_time: str, duration_minutes: int) -> str:
+    try:
+        dt = datetime.strptime(f"{visit_date} {start_time}", "%Y-%m-%d %H:%M")
+        end_dt = dt + timedelta(minutes=duration_minutes)
+        return end_dt.strftime("%H:%M")
+    except ValueError:
+        return start_time
+
+
+def _build_gcal_url(appt: dict[str, Any], settings: dict[str, str]) -> str:
+    clinic = settings.get("clinic_name") or "AKINU整体院"
+    visit_date = (appt.get("visit_date") or "").replace("-", "")
+    start_hhmm = (appt.get("start_time") or "10:00").replace(":", "")
+    end_hhmm = (appt.get("end_time") or "11:00").replace(":", "")
+    dates_param = f"{visit_date}T{start_hhmm}00/{visit_date}T{end_hhmm}00"
+
+    title = f"【{clinic}】{appt.get('patient_name', '')} 様 施術"
+    details_lines = [
+        f"メニュー: {appt.get('menu') or '整体コース（60分）'}",
+        f"所要時間: {appt.get('duration_minutes', 60)}分",
+    ]
+    if appt.get("memo"):
+        details_lines.append(f"メモ: {appt['memo']}")
+    if settings.get("therapist_name"):
+        details_lines.append(f"担当: {settings['therapist_name']}")
+
+    params = {
+        "action": "TEMPLATE",
+        "text": title,
+        "dates": dates_param,
+        "details": "\n".join(details_lines),
+        "location": clinic,
+        "ctz": "Asia/Tokyo",
+    }
+    cal_id = (settings.get("gcal_calendar_id") or "").strip()
+    if cal_id and cal_id != "primary":
+        params["src"] = cal_id
+    return f"https://calendar.google.com/calendar/render?{urlencode(params)}"
+
+
+def _decorate_appointment(row: Any, settings: dict[str, str]) -> dict[str, Any]:
+    d = dict(row)
+    d["google_calendar_url"] = _build_gcal_url(d, settings)
+    d["ics_url"] = f"/api/appointments/{d['id']}/ics"
+    return d
+
+
+@app.get("/api/appointments")
+def list_appointments(
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
+):
+    conditions: list[str] = []
+    params: list[Any] = []
+    if date_from.strip():
+        conditions.append("a.visit_date >= ?")
+        params.append(date_from.strip())
+    if date_to.strip():
+        conditions.append("a.visit_date <= ?")
+        params.append(date_to.strip())
+    where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+    with get_connection() as conn:
+        settings = get_settings_dict(conn)
+        rows = conn.execute(
+            f"""
+            SELECT a.*, p.patient_code
+            FROM appointments a
+            LEFT JOIN patients p ON p.id = a.patient_id
+            {where_sql}
+            ORDER BY a.visit_date ASC, a.start_time ASC
+            """,
+            params,
+        ).fetchall()
+    return [_decorate_appointment(r, settings) for r in rows]
+
+
+@app.post("/api/appointments", status_code=201)
+def create_appointment(payload: AppointmentCreate):
+    now = now_iso()
+    with get_connection() as conn:
+        settings = get_settings_dict(conn)
+        default_dur = int(settings.get("gcal_default_duration_min") or "60")
+        duration = payload.duration_minutes or default_dur
+        end_time = (payload.end_time or "").strip() or _calc_end_time(
+            payload.visit_date, payload.start_time, duration
+        )
+
+        patient_name = payload.patient_name.strip()
+        if payload.patient_id:
+            p = conn.execute("SELECT name FROM patients WHERE id = ?", (payload.patient_id,)).fetchone()
+            if p and not patient_name:
+                patient_name = p["name"]
+
+        cur = conn.execute(
+            """
+            INSERT INTO appointments (
+                patient_id, patient_name, visit_date, start_time, end_time,
+                duration_minutes, menu, memo, status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                payload.patient_id,
+                patient_name,
+                payload.visit_date.strip(),
+                payload.start_time.strip(),
+                end_time,
+                duration,
+                payload.menu.strip(),
+                payload.memo.strip(),
+                payload.status.strip() or "scheduled",
+                now,
+                now,
+            ),
+        )
+        conn.commit()
+        row = conn.execute(
+            """
+            SELECT a.*, p.patient_code
+            FROM appointments a
+            LEFT JOIN patients p ON p.id = a.patient_id
+            WHERE a.id = ?
+            """,
+            (cur.lastrowid,),
+        ).fetchone()
+    return _decorate_appointment(row, settings)
+
+
+@app.put("/api/appointments/{appt_id}")
+def update_appointment(appt_id: int, payload: AppointmentUpdate):
+    with get_connection() as conn:
+        existing = conn.execute("SELECT * FROM appointments WHERE id = ?", (appt_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="予約が見つかりません。")
+        settings = get_settings_dict(conn)
+
+        data = payload.model_dump(exclude_unset=True)
+        # 開始時間または所要時間が変わって end_time 未指定なら自動再計算
+        new_date = data.get("visit_date", existing["visit_date"])
+        new_start = data.get("start_time", existing["start_time"])
+        new_dur = data.get("duration_minutes", existing["duration_minutes"])
+        if ("start_time" in data or "duration_minutes" in data or "visit_date" in data) and "end_time" not in data:
+            data["end_time"] = _calc_end_time(new_date, new_start, int(new_dur))
+
+        fields = []
+        values: list[Any] = []
+        for k, v in data.items():
+            if v is not None:
+                fields.append(f"{k} = ?")
+                values.append(v.strip() if isinstance(v, str) else v)
+
+        if fields:
+            fields.append("updated_at = ?")
+            values.append(now_iso())
+            values.append(appt_id)
+            conn.execute(f"UPDATE appointments SET {', '.join(fields)} WHERE id = ?", values)
+            conn.commit()
+
+        row = conn.execute(
+            """
+            SELECT a.*, p.patient_code
+            FROM appointments a
+            LEFT JOIN patients p ON p.id = a.patient_id
+            WHERE a.id = ?
+            """,
+            (appt_id,),
+        ).fetchone()
+    return _decorate_appointment(row, settings)
+
+
+@app.delete("/api/appointments/{appt_id}")
+def delete_appointment(appt_id: int):
+    with get_connection() as conn:
+        existing = conn.execute("SELECT id FROM appointments WHERE id = ?", (appt_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="予約が見つかりません。")
+        conn.execute("DELETE FROM appointments WHERE id = ?", (appt_id,))
+        conn.commit()
+    return {"deleted": True}
+
+
+@app.get("/api/appointments/{appt_id}/ics")
+def download_appointment_ics(appt_id: int):
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM appointments WHERE id = ?", (appt_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="予約が見つかりません。")
+        settings = get_settings_dict(conn)
+
+    appt = dict(row)
+    clinic = settings.get("clinic_name") or "AKINU整体院"
+    d_str = appt["visit_date"].replace("-", "")
+    s_str = appt["start_time"].replace(":", "") + "00"
+    e_str = appt["end_time"].replace(":", "") + "00"
+    desc = f"メニュー: {appt.get('menu', '')}\\nメモ: {appt.get('memo', '')}".replace("\n", "\\n")
+    ics_content = "\r\n".join(
+        [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//AKINU Seitai//Appointment//JP",
+            "BEGIN:VEVENT",
+            f"UID:akinu-appt-{appt['id']}@local",
+            f"DTSTART;TZID=Asia/Tokyo:{d_str}T{s_str}",
+            f"DTEND;TZID=Asia/Tokyo:{d_str}T{e_str}",
+            f"SUMMARY:【{clinic}】{appt['patient_name']} 様 施術",
+            f"LOCATION:{clinic}",
+            f"DESCRIPTION:{desc}",
+            "END:VEVENT",
+            "END:VCALENDAR",
+            "",
+        ]
+    )
+    return Response(
+        content=ics_content.encode("utf-8"),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="appointment_{appt_id}.ics"'},
+    )
+
+
+# =========================
+# マスターメンテ（DB閲覧専用）API
+# =========================
+MASTER_TABLE_LABELS = {
+    "patients": "患者マスター（基本情報・主訴・注意事項）",
+    "visits": "施術記録マスター（AI整理・手直し・アドバイス表）",
+    "visit_media": "メディアマスター（音声・写真ファイル参照）",
+    "appointments": "予約マスター（Googleカレンダー連携・1時間枠）",
+    "app_settings": "アプリ設定マスター（院情報・AI・Googleカレンダー設定）",
+}
+
+
+@app.get("/api/master/tables")
+def list_master_tables():
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT name FROM sqlite_master
+            WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+            ORDER BY name ASC
+            """
+        ).fetchall()
+        result = []
+        for r in rows:
+            tname = r["name"]
+            count = conn.execute(f'SELECT COUNT(*) AS cnt FROM "{tname}"').fetchone()["cnt"]
+            cols = [c["name"] for c in conn.execute(f'PRAGMA table_info("{tname}")').fetchall()]
+            result.append(
+                {
+                    "table_name": tname,
+                    "label": MASTER_TABLE_LABELS.get(tname, tname),
+                    "row_count": count,
+                    "columns": cols,
+                }
+            )
+    return result
+
+
+@app.get("/api/master/tables/{table_name}")
+def read_master_table(table_name: str, limit: int = Query(default=100, ge=1, le=500)):
+    with get_connection() as conn:
+        valid_tables = {
+            r["name"]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        }
+        if table_name not in valid_tables:
+            raise HTTPException(status_code=404, detail=f"テーブル '{table_name}' は存在しません。")
+
+        cols = [c["name"] for c in conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()]
+        order_col = "id DESC" if "id" in cols else "rowid DESC"
+        rows = conn.execute(
+            f'SELECT * FROM "{table_name}" ORDER BY {order_col} LIMIT ?', (limit,)
+        ).fetchall()
+
+        safe_rows = []
+        for r in rows:
+            d = dict(r)
+            # セキュリティのため API キー類は閲覧画面でもマスク表示
+            if table_name == "app_settings" and "api_key" in str(d.get("key", "")).lower():
+                d["value"] = _mask_key(str(d.get("value", ""))) if d.get("value") else "（未設定）"
+            safe_rows.append(d)
+
+    return {
+        "table_name": table_name,
+        "label": MASTER_TABLE_LABELS.get(table_name, table_name),
+        "columns": cols,
+        "rows": safe_rows,
+    }
+
+
+# =========================
 # 設定・サンプル・バックアップ API
 # =========================
 def _mask_key(key: str) -> str:
@@ -641,6 +1000,10 @@ def get_settings():
         "has_openai_key": bool(openai_key.strip()),
         "openai_key_masked": _mask_key(openai_key),
         "has_api_key": active_has_key,
+        "gcal_calendar_id": s.get("gcal_calendar_id", "primary"),
+        "gcal_default_duration_min": s.get("gcal_default_duration_min", "60"),
+        "gcal_embed_url": s.get("gcal_embed_url", ""),
+        "gcal_auto_open_on_create": s.get("gcal_auto_open_on_create", "true"),
     }
 
 
